@@ -63,7 +63,7 @@ Add `?lite` to the screen address to turn off the periodic reveal, the constella
 2. **Build → Authentication → Get started → Sign-in method → Google → Enable**.
    Then **Settings → Authorized domains → Add domain** → the site's domain (for example `yousifaldousari.github.io` or your `*.vercel.app` address).
 3. **Build → Realtime Database → Create database** (pick a region close to Kuwait, start in **locked mode**).
-   Open the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json), (the admin is already set to `yousif.d@joincoded.com`; `@joincoded.com` and `@coded.edu.kw` accounts can write), and click **Publish**.
+   Open the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json), (the admins are `yousif.d@joincoded.com` and `ahmadmaher@joincoded.com`; `@joincoded.com` and `@coded.edu.kw` accounts can write), and click **Publish**.
 4. **Project settings (⚙) → Your apps → Web (`</>`)** → register the app and copy the `firebaseConfig` values.
 5. Paste them into [`js/config.js`](js/config.js) under `firebase:` (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `appId`), then commit.
    The badge on the screen changes to green **LIVE**.
