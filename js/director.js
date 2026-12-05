@@ -151,7 +151,7 @@
       [tmp, tctx] = mk(8, 8);
       global.Town.init(canvas, { external: true });
       if (global.Classroom) global.Classroom.init(canvas);
-      const p = new URLSearchParams(location.search).get('scene');
+      const p = new URLSearchParams(window.HUDDLE_QS || location.search).get('scene');
       if (p === 'class' || p === 'classroom') { setScene('class'); locked = true; }
       else { setScene('street'); if (LAB) { streetUntil = performance.now() + (SCR.introSeconds || 0) * 1000; if (!(SCR.introSeconds > 0)) setScene('class'); } }
       requestAnimationFrame(frame);

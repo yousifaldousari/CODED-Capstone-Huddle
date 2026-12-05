@@ -13,7 +13,7 @@
   const seatEls = {}, seatOwner = {};
   let loaded = false, state = '';
   const liveFeed = [];
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(window.HUDDLE_QS || location.search);
 
   // ---------------------------------------------------------------- SCREEN-SIDE MEMORY (wishes, kudos)
   const WISH_KEY = 'huddle:wishes:' + Store.ROOM, KUDOS_KEY = 'huddle:kudos:' + Store.ROOM;

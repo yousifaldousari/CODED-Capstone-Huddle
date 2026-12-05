@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
   const CFG = global.HUDDLE_CONFIG;
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(window.HUDDLE_QS || location.search);
   const ROOM = (params.get('room') || CFG.roomId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'capstone';
   const FB_VER = '10.12.2';
   const hasFirebase = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.databaseURL);
@@ -33,7 +33,7 @@
     const bc = 'BroadcastChannel' in global ? new BroadcastChannel('huddle-' + ROOM) : null;
     let user = null; try { user = JSON.parse(localStorage.getItem(AUTH)); } catch (e) {}
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { participants: {}, seats: {}, events: [] }; } catch (e) { return { participants: {}, seats: {}, events: [] }; } };
-    const write = (st, ev) => { localStorage.setItem(KEY, JSON.stringify(st)); emit('room', st); if (ev) emit('event', ev); bc && bc.postMessage({ ev: ev || null }); };
+    const write = (st, ev) => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} emit('room', st); if (ev) emit('event', ev); bc && bc.postMessage({ ev: ev || null }); };
     const onRemote = (ev) => { emit('room', read()); if (ev) emit('event', ev); };
     // the big screen says hello on the channel every few seconds, so a phone on the same
     // device/browser knows it is linked (local mode has no server to ask)
