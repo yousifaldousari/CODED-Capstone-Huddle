@@ -470,7 +470,7 @@
       const id = 'demo' + n; const p = demoPerson(n++);
       p.seat = free.pop(); demo.people[id] = p; render();   // scanned → walks in from the door to their seat
       onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j', late: n === 5 || n === total }); // two latecomers, to see the joke
-      demo.timer = setTimeout(add, (n < 3 ? 4 : 7 + Math.random() * 6) * 1000);
+      demo.timer = setTimeout(add, (+params.get('every') || (n < 3 ? 4 : 7 + Math.random() * 6)) * 1000); // ?every=3 for a quicker demo
     };
     if (params.has('fast')) { while (n < total && free.length) { const id = 'demo' + n; const p = demoPerson(n++); p.seat = free.pop(); demo.people[id] = p; } render(); }
     else demo.timer = setTimeout(add, 1500);
