@@ -95,7 +95,7 @@
     const en = '🎓 ' + (CFG.classOf ? CFG.classOf.en : 'Class of 2026'), ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦';
     const fs = rem * 3.4;
     dctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; const wEn = dctx.measureText(en).width;
-    dctx.font = `700 ${fs}px "Reem Kufi", "Tajawal", sans-serif`; const wAr = dctx.measureText(ar).width;
+    dctx.font = `700 ${fs}px "Reem Kufi", "Tajawal", sans-serif`; dctx.direction = 'rtl'; const wAr = dctx.measureText(ar).width * 1.06; dctx.direction = 'ltr';
     dctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; const wDot = dctx.measureText('  ·  ').width;
     const bw = wEn + wAr + wDot + fs * 1.6, bh = fs * 1.6, bx = W / 2 - bw / 2, by = rem * 1.6;
     H.roundRect(dctx, bx, by, bw, bh, bh * .22);
