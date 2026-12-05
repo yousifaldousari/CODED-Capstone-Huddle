@@ -10,7 +10,10 @@ window.HUDDLE_MESSAGES = {
     { tag: '// you.deserve(it)', ar: 'تستاهلون كل خير', en: 'You deserve every bit of this.', code: 'return effort * heart;' },
     { tag: '// motivation.load()', ar: 'شدّوا حيلكم… باقي شوي', en: 'Keep going. The finish line is right there.', code: 'for (const day of capstoneWeek) push(day);' },
     { tag: '// support.send()', ar: 'عساكم عالقوة', en: 'More power to you.', code: 'sudo make it_happen' },
-    { tag: '// team.feelings', ar: 'وايد فخورين فيكم', en: 'We are so proud of you.', code: 'console.log("proud of you ❤");' },
+    { tag: '// kuwait.builders++', ar: 'هذا مو مجرد تخرج… هذا الكويت تكسب بناة جدد', en: "This isn't just a graduation. Kuwait is gaining new builders.", code: 'kuwait.builders.push(...you)' },
+    { tag: '// capital_of_tech', ar: 'كل واحد فيكم جزء من قصة الكويت كعاصمة للتقنية', en: "Every one of you is part of Kuwait's tech capital story.", code: 'const future = CODED(kuwait);' },
+    { tag: '// next_wealth', ar: 'الكويت بنت ثروتها على النفط… والثروة الياية على الكود', en: 'Kuwait built its wealth on oil. The next wealth is built on code.', code: "assert 'oil' < 'code'  # the next chapter" },
+    { tag: '// lead.not_follow', ar: 'الكويت ما تحتاج تابعين… تحتاج قادة', en: "Kuwait doesn't need followers. It needs leaders.", code: 'role = "leader"  # not follower' },
     { tag: '// data_science × cybersecurity', ar: 'علوم البيانات × الأمن السيبراني', en: 'Two tracks. One cohort. One finish line.', code: 'model.fit(ideas); firewall.protect(dreams);' },
     { tag: '// thanks.exe', ar: 'يعطيكم العافية على كل سهرة', en: 'Thank you for every late night.', code: 'coffee++; sleep--; skills += Infinity;' },
     { tag: '// growth_curve', ar: 'ما شاء الله عليكم… الفرق واضح', en: 'Your learning curve only goes up.', code: 'plt.plot(weeks, skills)  # ↗ no plateau' },
@@ -19,14 +22,14 @@ window.HUDDLE_MESSAGES = {
     { tag: '// mindset', ar: 'لا تيأسون… الكود بيشتغل', en: "Don't give up. It will compile.", code: 'try { again(); } finally { succeed(); }' },
     { tag: '// cohort.merge()', ar: 'دخلنا غُرب… وطلعنا عائلة', en: 'We walked in as strangers. We leave as family.', code: 'cohort = pd.concat(everyone)  # nobody dropped' },
     { tag: '// access: granted', ar: 'الأبواب مفتوحة لكم', en: 'Access granted: your next chapter starts now.', code: 'chmod +x future.sh && ./future.sh' },
-    { tag: '// make_us_proud', ar: 'بيّضوا الوجه يوم العرض!', en: 'Make us proud on Demo Day.', code: 'demo.run({ confidence: 100 })' },
-    { tag: '// release', ar: 'هالأسابيع ما تنتسى', en: 'These ten weeks are tagged forever.', code: 'git tag -a v1.0 -m "graduated 🎓"' },
-    { tag: '// good_luck', ar: 'الله يوفقكم يا أبطال', en: 'Good luck, legends.', code: 'nmap -p- --open your_future  # every port open' },
+    { tag: '// demo_day', ar: 'يوم العرض… وروا الكويت شنو سويتوا', en: 'Demo Day: show Kuwait what you built.', code: 'demo.run({ confidence: 100 })' },
+    { tag: '// release', ar: 'هالأسابيع ما تنتسى', en: 'These ten weeks were CODED to last.', code: 'git tag -a v1.0 -m "graduated 🎓"' },
+    { tag: '// good_luck', ar: 'الله يوفقكم ويسهّل عليكم', en: 'Good luck. Go build Kuwait’s future.', code: 'nmap -p- --open your_future  # every port open' },
     { tag: '// welcome', ar: 'هلا والله بالدفعة', en: 'Welcome to the new campus.', code: 'cd ~/coded/new-campus && ./capstone.sh' },
   ],
   ticker: [
     'كفو! · You crushed it', 'يعطيكم العافية · Thank you for every effort', 'تستاهلون · You deserve it', 'شدّوا حيلكم · Keep going',
-    'عساكم عالقوة · More power to you', 'ما قصّرتوا · You gave it everything', 'باقي شوي · Almost there', 'وايد فخورين فيكم · So proud of you',
+    'عساكم عالقوة · More power to you', 'ما قصّرتوا · You gave it everything', 'باقي شوي · Almost there', 'الكويت تستاهل · Kuwait deserves it', 'الثروة الياية على الكود · The next wealth is code',
     'Data Science × Cybersecurity', 'git push origin dreams', 'model.accuracy → 💯', 'firewall: ON · fear: OFF',
     '١٠ أسابيع من الإنجاز · 10 weeks of progress', 'ركّزوا وخلّصوا · Focus & finish', 'طلّعوه · Ship it 🚀',
     'دفعة وحدة · One cohort', 'الله يوفقكم · Best of luck',
@@ -84,9 +87,10 @@ window.HUDDLE_MESSAGES = {
 
   // The OG (staff with roam: true) walks desk to desk and checks in
   og: {
-    any: ['شلون الأمور؟ 👋', 'شلونكم؟ عساكم طيبين؟', 'أموركم طيبة؟', 'شلون الكابستون معاكم؟', 'تحتاجون شي؟ 🤝', 'يعطيكم العافية 💪', 'قهوة؟ ☕', 'كل شي تمام؟'],
-    m: ['شلونك يا خريجنا؟', 'أمورك طيبة يا بطل؟', 'شلون المشروع يا خريجنا؟ 🎓'],
-    f: ['شلونج يا خريجتنا؟', 'أمورج طيبة يا بطلة؟', 'شلون المشروع يا خريجتنا؟ 🎓'],
-    replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونخلص!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'إي والله قهوة ☕'],
+    // {name} = the person's first name in Arabic
+    any: ['شلون أموركم؟', 'إن شاء الله ما ناقصكم شي؟', 'قاصركم شي؟', 'شلون الأمور؟ عساها طيبة', 'يعطيكم العافية'],
+    m: ['هلا بالحبيب، أمورك طيبة؟', 'ها {name}، أمورك طيبة؟', 'هلا {name}، شلونك؟ عساك طيب', 'ها {name}، ناقصك شي؟', 'ها {name}، شلون المشروع؟'],
+    f: ['ها {name}، أمورج طيبة؟', 'هلا {name}، شلونج؟ عساج طيبة', 'ها {name}، ناقصج شي؟', 'ها {name}، شلون المشروع؟'],
+    replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونخلص!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'ما قصّرتوا 🙏', 'إي والله قهوة ☕'],
   },
 };

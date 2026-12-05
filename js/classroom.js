@@ -75,6 +75,33 @@
     }
   }
 
+
+  // Curved glass corner (map tiles 'Q'): the back glass wall bends round into the side glass wall
+  function drawCurve(x) {
+    const qs = []; for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (L.at(c, r) === 'Q') qs.push([c, r]);
+    if (!qs.length) return;
+    const c0 = Math.min(...qs.map((q) => q[0])), r0 = Math.min(...qs.map((q) => q[1]));
+    const span = Math.max(...qs.map((q) => q[0] - c0), ...qs.map((q) => q[1] - r0)) + 1; // tiles the curve eats into the room
+    const gx = c0 * TS - 9, gy = TOP + r0 * TS - 6;          // outer edge of the side glass / bottom of the back windows
+    const R = span * TS + 6, cx = gx + R + 6, cy = gy + R + 6;  // glass band from radius R (room side) to R + 6 (outside)
+    for (let yy = gy - 2; yy <= cy; yy++) for (let xx = gx - 2; xx <= cx; xx++) {
+      const d = Math.hypot(xx - cx, yy - cy);
+      if (d <= R - .5) continue;                                       // room floor stays
+      let col;
+      if (d > R + 6.5) col = (xx * 7 + yy * 13) % 53 === 0 ? 'rgba(255,255,255,.6)' : '#0a1020'; // night outside
+      else if (d < R + 1.5) col = '#33467a';                            // sill on the room side
+      else if (d < R + 2.5) col = 'rgba(98,255,229,.55)';               // glass glint
+      else if (d > R + 4.5 && d < R + 5.5) col = 'rgba(255,255,255,.35)';
+      else col = '#2b4a78';                                             // glass
+      x.fillStyle = col; x.fillRect(xx, yy, 1, 1);
+    }
+    // mullions every 18°
+    for (let a = 180; a <= 270; a += 18) {
+      const t = a * Math.PI / 180;
+      for (let k = R + 1; k <= R + 7; k++) { x.fillStyle = '#5b6a96'; x.fillRect(Math.round(cx + Math.cos(t) * k), Math.round(cy + Math.sin(t) * k), 2, 2); }
+    }
+  }
+
   // contiguous horizontal runs of one tile kind (for screen, windows, whiteboard)
   function runs(ch) {
     const out = [];
@@ -258,9 +285,9 @@
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
       const ch = L.at(c, r);
       if (isWallish(ch)) drawWall(fx, c, r);
-      else drawFloorTile(fx, c, r, ch === ',' || ch === '~' ? ch : '.');
+      else drawFloorTile(fx, c, r, ch === ',' || ch === '~' ? ch : '.'); // 'Q' (curved glass) gets floor under the curve
     }
-    drawWindows(fx); drawBoards(fx); drawScreen(fx); drawDoor(fx);
+    drawWindows(fx); drawCurve(fx); drawBoards(fx); drawScreen(fx); drawDoor(fx);
     // warm pools under ceiling lights
     fx.globalCompositeOperation = 'lighter';
     for (let r = 2; r < L.rows - 1; r += 4) for (let c = 2; c < L.cols - 1; c += 5) {
@@ -380,6 +407,12 @@
 
   // The OG (staff with roam: true) walks desk to desk: «شلون الأمور؟» … and they answer
   const OG = (global.HUDDLE_MESSAGES && global.HUDDLE_MESSAGES.og) || { any: ['شلون الأمور؟'], m: [], f: [], replies: ['الحمدلله تمام 👍'] };
+  const arFirst = (n) => {
+    const r = (CFG.roster || []).find((x) => x.name === n || x.ar === n);
+    if (r && r.arFirst) return r.arFirst;
+    if (r && r.ar) return r.ar.split(/\s+/)[0];
+    return global.HuddleUtil ? global.HuddleUtil.firstName(n) : String(n).split(' ')[0];
+  };
   function rounds(ch, dt) {
     ch.timer -= dt;
     if (ch.state === 'checkin') {
@@ -417,7 +450,7 @@
           ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; }
           if (ch.state === 'checkin') {
             const t = chars.get(ch.target); ch.dir = ch.face || 'down';
-            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const pool = OG.any.concat(fem ? OG.f : OG.m); say(ch.id, pick(pool), 3.4); ch.timer = 5.2; }
+            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.4); ch.timer = 5.2; }
             else { ch.state = 'idle'; ch.timer = .5; }
           }
         }

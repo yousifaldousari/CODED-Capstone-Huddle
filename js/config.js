@@ -30,6 +30,7 @@ window.HUDDLE_CONFIG = {
   //   B  whiteboard      W  window         d  door (where people walk in)
   //   P  plant           C  coffee counter c  coffee machine
   //   L  shelf/lockers   T  instructor table  X  column     K  sofa
+  //   Q  curved glass corner (where the back and side glass walls meet in a curve)
   // Seat ids are made automatically: rows of `h` get letters A, B, C… starting
   // from the `front` side (where the screen is: 'top' or 'bottom'), and seats are
   // numbered 1, 2, 3… left to right in each row. A seat looks at the desk next
@@ -41,8 +42,8 @@ window.HUDDLE_CONFIG = {
     front: 'bottom',
     map: [
       '##WWWWWWWWWWWWWWWWWWWWWW##',
-      'W.........................#',
-      'W..T......hh.......hh....P#',
+      'WQQ.......................#',
+      'WQ.T......hh.......hh....P#',
       'W..T......DD.......DD.....#',
       'W..T......DD.......DD....L#',
       'W..T......hh.......hh....L#',
@@ -60,23 +61,23 @@ window.HUDDLE_CONFIG = {
 
   // The trainees of this Capstone Week. On the phone, people tap their name after
   // signing in, so their name, track and default outfit are filled in for them.
-  // g: 'm' | 'f' (default outfit) · tag: name-tag text when first names clash · outfit: optional fixed outfit style (e.g. 'equate')
+  // arFirst: Arabic first name (used when the OG greets them) · g: 'm' | 'f' (default outfit) · tag: name-tag text when first names clash · outfit: optional fixed outfit style (e.g. 'equate')
   roster: [
     // Data Science · علوم البيانات
-    { name: 'Ahmad Al-Sawagh', tag: 'Ahmad S.', track: 'ds', g: 'm', outfit: 'equate' },
-    { name: 'Ali Eidan', track: 'ds', g: 'm' },
-    { name: 'Omar Alhamad', track: 'ds', g: 'm' },
-    { name: 'Othman Alenezi', track: 'ds', g: 'm' },
-    { name: 'Rawan Alallatti', track: 'ds', g: 'f' },
-    { name: 'Taibah Kandari', track: 'ds', g: 'f' },
+    { name: 'Ahmad Al-Sawagh', arFirst: 'أحمد', tag: 'Ahmad S.', track: 'ds', g: 'm', outfit: 'equate' },
+    { name: 'Ali Eidan', arFirst: 'علي', track: 'ds', g: 'm' },
+    { name: 'Omar Alhamad', arFirst: 'عمر', track: 'ds', g: 'm' },
+    { name: 'Othman Alenezi', arFirst: 'عثمان', track: 'ds', g: 'm' },
+    { name: 'Rawan Alallatti', arFirst: 'روان', track: 'ds', g: 'f' },
+    { name: 'Taibah Kandari', arFirst: 'طيبة', track: 'ds', g: 'f' },
     // Cybersecurity · الأمن السيبراني
-    { name: 'Ahmad Almael', tag: 'Ahmad M.', track: 'cyber', g: 'm' },
-    { name: 'Fahad AlAbdulrazzaq', track: 'cyber', g: 'm' },
-    { name: 'Heba Alenzi', track: 'cyber', g: 'f' },
-    { name: 'Hussain Saad', track: 'cyber', g: 'm' },
-    { name: 'Kareem Elhalawani', track: 'cyber', g: 'm' },
-    { name: 'Mohammad Morshed', track: 'cyber', g: 'm' },
-    { name: 'Saood Almutairi', track: 'cyber', g: 'm' },
+    { name: 'Ahmad Almael', arFirst: 'أحمد', tag: 'Ahmad M.', track: 'cyber', g: 'm' },
+    { name: 'Fahad AlAbdulrazzaq', arFirst: 'فهد', track: 'cyber', g: 'm' },
+    { name: 'Heba Alenzi', arFirst: 'هبة', track: 'cyber', g: 'f' },
+    { name: 'Hussain Saad', arFirst: 'حسين', track: 'cyber', g: 'm' },
+    { name: 'Kareem Elhalawani', arFirst: 'كريم', track: 'cyber', g: 'm' },
+    { name: 'Mohammad Morshed', arFirst: 'محمد', track: 'cyber', g: 'm' },
+    { name: 'Saood Almutairi', arFirst: 'سعود', track: 'cyber', g: 'm' },
     { name: 'Abdulaziz Alenezi', ar: 'عبدالعزيز العنزي', track: 'cyber', g: 'm' },
     { name: 'Fahad Al-Sabah', ar: 'فهد الصباح', track: 'cyber', g: 'm' },
     { name: 'Yousif AlAbdulrazzaq', ar: 'يوسف العبدالرزاق', track: 'cyber', g: 'm' },
@@ -116,7 +117,7 @@ window.HUDDLE_CONFIG = {
   // Short link shown under the QR code for people who can't scan (e.g. 'coded.link/huddle'). '' hides it.
   shortUrl: '',
   // Banner for the graduation finale (key G on the big screen)
-  classOf: { en: 'Class of 2026', ar: 'دفعة ٢٠٢٦' },
+  classOf: { en: 'CODED Graduates 2026', ar: 'خريجين كودد ٢٠٢٦' },
   // Optional: start the finale by itself at this time (ISO, Kuwait time), e.g. '2026-12-10T13:00:00+03:00'. '' = off.
   finaleAt: '',
 

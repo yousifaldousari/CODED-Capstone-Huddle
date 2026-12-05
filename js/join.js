@@ -411,7 +411,7 @@
     else { b.disabled = false; b.querySelector('.hl').textContent = '🔥 HYPE THE ROOM 🔥'; }
   }
   $('btnHype').onclick = async () => {
-    try { await Store.sendEvent('hype', ''); me.lastHype = Date.now(); me.hypes = (me.hypes || 0) + 1; save(); confetti(40); hypeState(); toast('Fireworks on the big screen! 🎆 · ولّعت! 🎆'); }
+    try { await Store.sendEvent('hype', ''); me.lastHype = Date.now(); me.hypes = (me.hypes || 0) + 1; save(); confetti(40); hypeState(); toast('Fireworks on the big screen! 🎆 · يا سلام 🎆'); }
     catch (e) { toast('Not sent. Check the internet · ما انرسلت، تأكدوا من الإنترنت'); }
   };
 

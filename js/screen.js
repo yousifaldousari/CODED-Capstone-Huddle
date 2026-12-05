@@ -354,7 +354,7 @@
   // ---------------------------------------------------------------- SCENES
   function sceneLabel(st) {
     const el = $('sceneChip');
-    const name = st.scene === 'class' ? '🏫 Classroom · داخل القاعة' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
+    const name = st.scene === 'class' ? '🏫 The Lab · داخل القاعة' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
     el.querySelector('.nm').textContent = name;
     el.classList.toggle('locked', st.locked);
     document.body.classList.toggle('scene-class', st.scene === 'class');
@@ -403,7 +403,7 @@
     if (!nameBag[k] || !nameBag[k].length) nameBag[k] = src.slice().sort(() => Math.random() - .5);
     return nameBag[k].pop();
   }
-  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for every late night, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Proud of us.'];
+  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for every late night, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Kuwait gained new builders.'];
   function demoLook(f) {
     const style = f ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit']); const w = PX.WARDROBE[style];
     return PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] });
