@@ -51,7 +51,7 @@
         <div class="arr-name" dir="auto">${esc(nm)}</div>
         <div class="arr-row">
           ${seat ? `<span class="arr-chip"><small>SEAT</small><b class="tnum">${esc(seat)}</b></span>` : ''}
-          <span class="arr-chip"><small>TODAY</small><b class="tnum">#${n}</b><span class="ar" lang="ar">الوصول رقم ⁦${n}⁩</span></span>
+          <span class="arr-chip"><small>TODAY</small><b class="tnum">#${n}</b><span class="ar" lang="ar">الواصل رقم ⁦${n}⁩</span></span>
           ${it.more ? `<span class="arr-chip more"><b class="tnum">+${it.more}</b><span class="ar" lang="ar">وياهم</span></span>` : ''}
         </div>
       </div>
@@ -105,7 +105,7 @@
   function reveal(o) {
     o = o || {};
     if (!host || busy.reveal || !B()) return Promise.resolve();
-    busy.reveal = true; lastReveal = Date.now();
+    busy.reveal = true; lastReveal = Date.now(); document.body.classList.add('wow-cover');
     const holdMs = Math.max(1, o.hold || 2.4) * 1000;
     const el = html(`<div class="wr${ctx.finale ? ' on-finale' : ''}" aria-label="CODED">
       <i class="wr-orb a"></i><i class="wr-orb b"></i>
@@ -124,7 +124,7 @@
     host.appendChild(el);
     requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(() => { sfx('sparkle'); el.querySelectorAll('.emblem').forEach((e) => e.classList.add('play')); }, 1500);
-    return wait(2100 + holdMs).then(() => { el.classList.add('out'); return wait(700); }).then(() => { el.remove(); busy.reveal = false; });
+    return wait(2100 + holdMs).then(() => { el.classList.add('out'); return wait(700); }).then(() => { el.remove(); busy.reveal = false; if (!busy.final) document.body.classList.remove('wow-cover'); });
   }
 
   // ------------------------------------------------------------ 3 · LIVING EMBLEMS
@@ -229,9 +229,9 @@
     if (!host || ctx.finale || finalDone.has(target)) return;
     const left = (target - Date.now()) / 1000;
     if (left > 10.5 || left < -2) return;
-    finalDone.add(target); busy.final = true;
+    finalDone.add(target); busy.final = true; document.body.classList.add('wow-cover');
     const isGrad = /GRAD/.test(label);
-    const el = html(`<div class="fc"><div class="fc-lbl">${isGrad ? 'Graduation · التخرّج' : 'Demo Day · يوم العرض'}</div><div class="fc-num tnum">10</div><div class="fc-go"><b>It's time!</b><span class="ar" lang="ar">حان الوقت!</span></div></div>`);
+    const el = html(`<div class="fc"><div class="fc-lbl">${isGrad ? 'Graduation · التخرّج' : 'Demo Day'}</div><div class="fc-num tnum">10</div><div class="fc-go"><b>It's time!</b><span class="ar" lang="ar">جا الوقت!</span></div></div>`);
     host.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
     const num = el.querySelector('.fc-num');
     const tick = () => {
@@ -239,7 +239,7 @@
       if (s > 0) { if (num.textContent !== String(s)) { num.textContent = s; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick'); sfx('tick'); } setTimeout(tick, 100); return; }
       el.classList.add('go'); sfx('fanfare');
       for (let i = 0; i < 6; i++) setTimeout(() => global.Town && global.Town.firework(), i * 260);
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); busy.final = false; }, 800); }, 4200);
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); busy.final = false; if (!busy.reveal) document.body.classList.remove('wow-cover'); }, 800); }, 4200);
     };
     tick();
   }
@@ -247,9 +247,13 @@
   // ------------------------------------------------------------ 6 · FULL HOUSE (once a day)
   function dayKey() { const d = new Date(Date.now() + 3 * 3600e3); return d.toISOString().slice(0, 10); }
   let fullShown = false;
+  const rosterKeys = (CFG.roster || []).map((r) => [r.name, r.ar, r.tag].filter(Boolean).map((s) => String(s).trim().toLowerCase()));
   function count(list) {
     inLab = list.length;
     const need = ctx.rosterSize; if (LITE || !need || fullShown || inLab < need) return;
+    // full house = every trainee on the roster is in (a visitor or an instructor does not count)
+    const names = new Set(list.map((p) => String(p.name || '').trim().toLowerCase()));
+    if (!ctx.demo && !rosterKeys.every((ks) => ks.some((k) => names.has(k)))) return;
     const key = 'huddle:fullhouse:' + (global.Store ? global.Store.ROOM : '') + ':' + dayKey();
     try { if (!ctx.demo && localStorage.getItem(key)) { fullShown = true; return; } } catch (e) {}
     fullShown = true;

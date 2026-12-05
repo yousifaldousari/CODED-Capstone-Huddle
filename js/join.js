@@ -107,7 +107,7 @@
     try {
       await Store.saveProfile(profilePayload());
       if (me.seat) { const r = await Store.claimSeat(me.seat); if (!r.ok) { me.seat = null; save(); toast('Your seat changed. Please pick again · تغيّر مقعدكم، اختاروا من جديد', 3500); show('sSeat'); } }
-    } catch (e) { console.warn(e); synced = false; }
+    } catch (e) { console.warn(e); synced = false; if (Store.mode === 'firebase') toast('Could not reach the big screen. Please tell the CODED team · ما قدرنا نوصل للشاشة، كلّموا فريق كودد', 5000); }
   }
   const profilePayload = () => ({ name: me.profile.name, track: me.profile.track, look: PX.normalizeLook(me.profile.look), seat: me.seat || null });
 
@@ -615,7 +615,7 @@
     x.fillStyle = 'rgba(216,236,255,.8)'; x.font = '700 30px "CODED Type", "Plus Jakarta Sans", sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '10px';
     x.fillText('CAPSTONE WEEK', W / 2 + 5, 262); if ('letterSpacing' in x) x.letterSpacing = '0px';
     x.fillStyle = '#fff'; x.font = '700 84px "CODED Type", "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 372); x.direction = 'ltr';
-    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 50px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText(CFG.classOf ? CFG.classOf.en : 'Class of 2026', W / 2, 462);
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 50px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText((CFG.classOf ? CFG.classOf.en : 'Class of 2026').replace(/^CODED\s+/i, window.Brand ? '' : 'CODED '), W / 2, 462);
     // the glass card
     const CX = 90, CY = 540, CW = 900, CH = 1060;
     glassPanel(x, CX, CY, CW, CH, 56, tc);
@@ -639,7 +639,7 @@
     x.fillStyle = '#fff'; let fs = 104; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
     while (x.measureText(name).width > CW - 120 && fs > 56) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
     x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, CY + 760); x.direction = 'ltr';
-    x.fillStyle = tInk; x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('Capstone Week · Kuwait 2026', W / 2, CY + 836);
+    x.fillStyle = tInk; x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('Capstone Week · Kuwait 2026', W / 2, CY + 872);
     // seat, week, demo day
     const cw = 250, gap = 24, y0 = CY + CH - 118;
     chip(x, W / 2 - cw - gap, y0, 'SEAT', me.seat || '--', cw);

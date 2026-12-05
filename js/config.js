@@ -21,6 +21,8 @@ window.HUDDLE_CONFIG = {
   currentWeek: 10,
   // Demo Day (ISO date-time, Kuwait time). Leave '' to hide the countdown.
   demoDay: '2026-12-10T10:00:00+03:00',
+  // Graduation (Thu 10 Dec, 6 PM, Explorer): the top-bar countdown switches to it after Demo Day.
+  graduationAt: '2026-12-10T18:00:00+03:00',
 
   // Classroom layout — ONE map drives the big-screen classroom scene, the seat
   // panel on the big screen and the seat picker on the phone.

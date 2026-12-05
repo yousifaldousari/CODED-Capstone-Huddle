@@ -1,5 +1,7 @@
 /* Wow moments on the big screen (js/wow.js). Animations use transform and opacity only. */
 .wow { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+/* the QR stays on top of the full-screen moments, so people walking in can still scan */
+body.wow-cover .qr-panel { z-index: 46; }
 
 /* ---------- living glass emblems (js/brand.js → Brand.emblem) ---------- */
 .emblem { display: block; height: 100%; width: auto; overflow: visible; }
