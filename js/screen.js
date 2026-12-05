@@ -313,7 +313,9 @@
     const p = P[ev.uid] || { name: ev.name };
     const nm = U.firstName(p.name || ev.name || '');
     const tr = trackOf(p);
+    const sfx = (n) => { if (window.SFX) window.SFX.play(n); };
     if (ev.type === 'join') {
+      sfx('coin');
       queueToast({ kind: 'join', p });
       liveFeed.push(`🎉 هلا بـ ${nm} · joined`);
       Director.showStreet(16);
@@ -321,19 +323,22 @@
       Town.firework(); setTimeout(() => Town.firework(), 500);
       setTimeout(() => Town.say(ev.uid, pick(M.welcomes) + ' 👋', 5), 600);
     } else if (ev.type === 'seat') {
+      sfx('seat');
       queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi>`, l2: `<span class="ar">نوّرتوا القاعة</span> · ${tr.icon} ${tr.short || tr.en}` });
       liveFeed.push(`💺 ${nm} · ${ev.text}`);
     } else if (ev.type === 'shout') {
+      sfx('pop');
       Town.say(ev.uid, ev.text, 8); Classroom.say(ev.uid, ev.text, 8);
       liveFeed.push(`💬 ${nm}: ${ev.text}`);
     } else if (ev.type === 'hype') {
+      sfx('hype');
       Town.say(ev.uid, '🔥 HYPE! 🔥', 4); Classroom.say(ev.uid, '🔥 HYPE! 🔥', 4);
       for (let i = 0; i < 3; i++) setTimeout(() => Town.firework(), i * 350);
     } else if (ev.type === 'wish') {
       const text = String(ev.text || '').trim(); if (!text || blocked(text)) return;
       const w = { id: key, uid: ev.uid, name: nm, track: p.track, text, ts: ev.ts || Date.now() };
       if (!wishes.some((x) => x.id === w.id)) { wishes.push(w); saveWishes(); }
-      Director.wish(w);
+      Director.wish(w); sfx('wish');
       liveFeed.push(`💌 ${nm}: ${text}`);
     } else if (ev.type === 'kudos') {
       const [to, reason] = String(ev.text || '').split('|');
@@ -344,6 +349,28 @@
       queueToast({ p: q, cls: 'kudos', l1: `⭐ Kudos → <bdi>${esc(tn)}</bdi>`, l2: `from <bdi>${esc(nm)}</bdi>` + (r.ar ? ` · <span class="ar">${esc(r.ar)}</span>` : '') });
       liveFeed.push(`⭐ ${nm} → ${tn}${r.ar ? ' · ' + r.ar : ''}`);
       Town.meet(ev.uid, to); Town.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6); Classroom.kudos(ev.uid, to); Classroom.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6);
+      sfx('sparkle');
+    } else if (ev.type === 'invite') {
+      // POST /invite: a data packet flies from the sender's desk to the other person's desk
+      const [to, k] = String(ev.text || '').split('|');
+      const q = P[to], inv = (M.invites || []).find((x) => x.key === k); if (!q || !inv || to === ev.uid) return;
+      const tn = U.firstName(q.name);
+      sfx('send');
+      queueToast({ p, cls: 'invite', l1: `📡 <span class="mono">POST ${esc(inv.path)}</span>`, l2: `<bdi>${esc(nm)}</bdi> → <bdi>${esc(tn)}</bdi> · <span class="ar">${esc(inv.ar)}</span>` });
+      liveFeed.push(`📡 ${nm} → ${tn} · ${inv.ar}`);
+      Classroom.packet(ev.uid, to, 'POST ' + inv.path, '#62FFE5', () => Classroom.say(to, inv.ar, 5));
+      Town.meet(ev.uid, to); Town.say(ev.uid, inv.ar, 5);
+    } else if (ev.type === 'reply') {
+      // the answer goes back with a status code: 200 OK · 202 Accepted · 429 Too Busy
+      const [from, , code, k] = String(ev.text || '').split('|');
+      const q = P[from], r = (M.replies || []).find((x) => String(x.code) === code), inv = (M.invites || []).find((x) => x.key === k);
+      if (!q || !r) return;
+      const fn = U.firstName(q.name);
+      sfx(r.sfx);
+      queueToast({ p, cls: 'reply-' + r.code, l1: `<span class="mono">${r.code} ${esc(r.en)}</span> · <bdi>${esc(nm)}</bdi> → <bdi>${esc(fn)}</bdi>`, l2: `<span class="ar">${esc(r.ar)}</span>` + (inv ? ` · <span class="ar">${esc(inv.ar)}</span>` : '') });
+      liveFeed.push(`${r.code} ${r.en} · ${nm} → ${fn} · ${r.ar}`);
+      Classroom.say(ev.uid, r.ar, 4); Town.say(ev.uid, r.ar, 5);
+      Classroom.packet(ev.uid, from, r.code + ' ' + r.en, r.color, () => { if (r.code === 200) { Classroom.link(ev.uid, from, r.color, 7); Classroom.say(from, '🤝', 3); } });
     }
   }
 
@@ -372,7 +399,7 @@
     if (finale.on) {
       const PS = people(), list = Object.entries(PS).filter(([, p]) => p && p.name).map(([id, p]) => ({ id, name: p.name, track: p.track, look: p.look, kudos: kudosCount[id] || 0 }));
       list.sort((a, z) => String(a.name).localeCompare(String(z.name)));
-      Finale.start(list, onPhoto);
+      Finale.start(list, onPhoto); if (window.SFX) window.SFX.play('fanfare');
       Director.setFinale(true);
     } else Director.setFinale(false);
   }
@@ -447,8 +474,14 @@
       const ids = Object.keys(demo.people); if (!ids.length) return;
       const r = Math.random(), uid = pick(ids); k++;
       if (r < .12) onEvent({ uid, type: 'wish', text: pick(DEMO_WISHES), id: 'dw' + k });
-      else if (r < .22 && ids.length > 1) { let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length]; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
-      else onEvent({ uid, type: r < .3 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
+      else if (r < .34 && ids.length > 1 && (M.invites || []).length) {
+        let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length];
+        const inv = pick(M.invites), rid = 'd' + k;
+        onEvent({ uid, type: 'invite', text: `${to}|${inv.key}|${rid}`, id: 'di' + k });
+        setTimeout(() => { if (demo.people[to] && demo.people[uid]) onEvent({ uid: to, type: 'reply', text: `${uid}|${rid}|${pick([200, 200, 200, 202, 429])}|${inv.key}`, id: 'dr' + k }); }, 3200);
+      }
+      else if (r < .42 && ids.length > 1) { let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length]; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
+      else onEvent({ uid, type: r < .48 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
     }, 3200);
   }
   function badge() {
@@ -484,6 +517,7 @@
       if (k === 'a') toggle(); else if (k === 'd') toggleDemo(); else if (k === 'f') full();
       else if (k === 'w') fire(); else if (k === 'h') { document.body.classList.toggle('hide-panels'); requestAnimationFrame(insets); }
       else if (k === 's') { if (!finale.on) Director.toggle(); } else if (k === 'l') Director.lock();
+      else if (k === 'm') { if (window.SFX) window.SFX.toggle(); }
       else if (k === 'g') toggleFinale(); else if (k === 'p' && finale.on) { finale.on = false; toggleFinale(); }
       else if (k === 'x') hideLastWish(); else if (k === 'k') $('btnKarak').onclick();
       else if (k === 'escape') { box.hidden = true; if (finale.on) toggleFinale(); }
@@ -505,6 +539,21 @@
   Store.on('room', (st) => { room = st; render(); });
   Store.on('event', onEvent);
   Store.init().then(() => { badge(); render(); Store.announceScreen(); }).catch((e) => { console.error(e); badge(); });
+  // sound: a small toggle in the top bar; browsers need one click/key press first
+  (function sound() {
+    const btn = $('sndBtn'); if (!btn || !window.SFX) return;
+    const upd = () => {
+      const need = SFX.enabled && !SFX.unlocked;
+      btn.classList.toggle('need', need); btn.classList.toggle('off', !SFX.enabled);
+      $('sndIcon').textContent = SFX.enabled ? '🔊' : '🔇';
+      $('sndTxt').textContent = need ? 'Click for sound · اضغطوا للصوت' : SFX.enabled ? 'Sound on' : 'Sound off';
+    };
+    btn.onclick = (e) => { e.stopPropagation(); if (SFX.enabled && !SFX.unlocked) { SFX.set(true); } else SFX.toggle(); upd(); };
+    SFX.onChange(upd); upd();
+    // a quiet chime now and then, so the Lab feels alive
+    const amb = !CFG.sound || CFG.sound.ambience !== false;
+    if (amb) (function next() { setTimeout(() => { if (!finale.on && Director.scene === 'class') SFX.play('chime'); next(); }, 45000 + Math.random() * 45000); })();
+  })();
   // 24/7: reload once a day (Kuwait time) so the screen stays fresh; data and wishes are kept
   (function dailyReload() {
     const at = (CFG.screen && CFG.screen.dailyReloadAt) || ''; if (!at) return;

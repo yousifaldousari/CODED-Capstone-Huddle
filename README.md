@@ -28,6 +28,12 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 `index.html` opens with a short street "lobby" intro (14 s), then shows **the Lab** (the real room from above) and stays there all day, with the QR code on the side for anyone who still needs to join. New trainees walk in through the Lab door to their seat. Everything each trainee does is saved on their own device.
 Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
 
+
+## Sound and requests
+
+- **Sound:** soft arcade sounds made in the browser (no audio files): a coin when someone joins, blips for seats, a pop for messages, a sparkle for kudos, quiet fireworks, a small fanfare for the finale, and a quiet chime now and then in the Lab. Browsers only allow sound after one click or key press, so click the **🔈 Click for sound** button in the top bar once after opening the screen. **M** turns sound on/off. Settings: `js/config.js → sound`. Trainees have a 🔊 button at the top of their page.
+- **Requests (POST /invite):** a trainee picks a classmate and a request («تيي معاي حفل التخرج؟ 🎓», lunch, rehearse, karak, photo, LinkedIn). It arrives on the classmate's device as an incoming request, and they answer with a status code: `200 OK · أكيد!`, `202 Accepted · إن شاء الله` or `429 Too Busy · خلها بعدين`. In the Lab, a pixel data packet flies desk to desk, and a 200 OK draws a green link between the two. Edit the requests in `js/messages.js → invites`.
+
 ## 2 · Make it live with Firebase (free, about 10 minutes, one time)
 
 1. Go to <https://console.firebase.google.com> → **Add project** (for example `coded-huddle`). Google Analytics is not needed.
@@ -105,6 +111,7 @@ The room is drawn as text in `js/config.js → classroom.map`, one string per ro
 | **F** | Full screen |
 | **D** | Demo mode: 18 pretend students arrive, chat, send wishes and kudos. Press again to clear. Also `index.html?demo` (add `&n=40` for more people, `&fast` to seat them at once). |
 | **W** | Fireworks |
+| **M** | Sound on / off |
 | **H** | Hide or show the panels |
 | **A** | Admin panel: all of the above as buttons, plus **Reset room** (clears seats, people, wishes and kudos) |
 

@@ -95,4 +95,19 @@ window.HUDDLE_MESSAGES = {
     f: ['ها {name}، أمورج طيبة؟', 'هلا {name}، شلونج؟ عساج طيبة', 'ها {name}، ناقصج شي؟', 'ها {name}، شلون المشروع؟'],
     replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونسلّم!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'ما قصّرتوا 🙏', 'إي والله قهوة ☕'],
   },
+
+  // Requests between trainees, sent like an API call: POST /<path> → reply with a status code
+  invites: [
+    { key: 'grad', path: '/ceremony', ar: 'تيي معاي حفل التخرج؟ 🎓', en: 'Coming to the graduation ceremony with me?' },
+    { key: 'lunch', path: '/lunch', ar: 'نتغدى سوا بعد العرض؟ 🍽️', en: 'Lunch together after Demo Day?' },
+    { key: 'rehearse', path: '/rehearse', ar: 'نتمرن على العرض سوا؟ 🎤', en: 'Rehearse our demo together?' },
+    { key: 'karak', path: '/karak', ar: 'كرك؟ ☕', en: 'Karak break?' },
+    { key: 'photo', path: '/photo', ar: 'نتصور سوا؟ 📸', en: 'Photo together?' },
+    { key: 'connect', path: '/connect', ar: 'نتواصل باللينكدإن؟ 🤝', en: 'Connect on LinkedIn?' },
+  ],
+  replies: [
+    { code: 200, en: 'OK', ar: 'أكيد! ✅', color: '#31CC66', sfx: 'ok' },
+    { code: 202, en: 'Accepted', ar: 'إن شاء الله 🤲', color: '#FAAC37', sfx: 'maybe' },
+    { code: 429, en: 'Too Busy', ar: 'خلها بعدين 😅', color: '#F72961', sfx: 'busy' },
+  ],
 };

@@ -13,7 +13,7 @@
   const hasFirebase = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.databaseURL);
 
   const listeners = { auth: [], room: [], event: [] };
-  const emit = (k, v) => listeners[k].forEach((f) => { try { f(v); } catch (e) { console.error(e); } });
+  const emit = (k, v) => (listeners[k] || []).forEach((f) => { try { f(v); } catch (e) { console.error(e); } });
 
   function loadScript(src) {
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
@@ -83,6 +83,8 @@
   function FirebaseBackend() {
     let fb, db, auth, user = null, roomRef, state = { participants: {}, seats: {} };
     const started = Date.now();
+    // phones also pick up requests sent while they were closed (12 h); the big screen only needs new events
+    const LOOKBACK = /join\.html/.test(location.pathname) ? 12 * 3600e3 : 5000;
     return {
       mode: 'firebase',
       async init() {
@@ -99,7 +101,7 @@
         });
         roomRef.child('participants').on('value', (s) => { state.participants = s.val() || {}; emit('room', state); });
         roomRef.child('seats').on('value', (s) => { state.seats = s.val() || {}; emit('room', state); });
-        roomRef.child('events').orderByChild('ts').startAt(started - 5000).on('child_added', (s) => emit('event', Object.assign({ id: s.key }, s.val())));
+        roomRef.child('events').orderByChild('ts').startAt(started - LOOKBACK).limitToLast(300).on('child_added', (s) => emit('event', Object.assign({ id: s.key }, s.val())));
       },
       get user() { return user; },
       async signIn() {

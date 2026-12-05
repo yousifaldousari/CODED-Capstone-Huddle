@@ -399,6 +399,40 @@
       setTimeout(() => { if (ch.state === 'away') say(ch.id, pick(['☕', 'كرك ☕', 'Coffee? ☕', '☕☕']), 3); }, 400);
     }
   }
+  // ---- requests between people: a pixel data packet flies desk → desk (POST /invite, 200 OK …)
+  const packets = [], links = [];
+  function packet(fromId, toId, label, color, onArrive) {
+    if (!chars.get(fromId) || !chars.get(toId)) { if (onArrive) setTimeout(onArrive, 300); return; }
+    packets.push({ a: fromId, z: toId, t: 0, dur: 1.7, label, color: color || '#62FFE5', cb: onArrive });
+  }
+  function link(aId, zId, color, secs) { links.push({ a: aId, z: zId, color: color || '#31CC66', until: T + (secs || 5) }); }
+  const chest = (ch) => [ch.x, (ch.state === 'seated' && ch.seat ? seatFeet(ch.seat) : ch.y) - 13];
+  function packetPos(p) {
+    const a = chars.get(p.a), z = chars.get(p.z); if (!a || !z) return null;
+    const [ax, ay] = chest(a), [zx, zy] = chest(z), u = Math.min(1, p.t / p.dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const lift = Math.min(40, 10 + Math.hypot(zx - ax, zy - ay) * .25);
+    return [ax + (zx - ax) * e, ay + (zy - ay) * e - Math.sin(Math.PI * u) * lift, u];
+  }
+  function drawPackets() {
+    // links: a dashed, moving line between two people who said 200 OK
+    for (let i = links.length - 1; i >= 0; i--) {
+      const l = links[i], a = chars.get(l.a), z = chars.get(l.z);
+      if (!a || !z || l.until < T) { links.splice(i, 1); continue; }
+      const [ax, ay] = chest(a), [zx, zy] = chest(z), n = Math.max(2, Math.floor(Math.hypot(zx - ax, zy - ay) / 2));
+      b.globalAlpha = Math.min(1, (l.until - T) / 1.2) * .85; b.fillStyle = l.color;
+      for (let k = 0; k <= n; k++) if (((k + Math.floor(T * 12)) % 4) < 2) b.fillRect(Math.round(ax + (zx - ax) * k / n), Math.round(ay + (zy - ay) * k / n), 1, 1);
+      b.globalAlpha = 1;
+    }
+    for (const p of packets) {
+      const q = packetPos(p); if (!q) continue;
+      const x = Math.round(q[0]), y = Math.round(q[1]);
+      // envelope: 7×5 with a fold
+      b.fillStyle = '#0d1430'; b.fillRect(x - 4, y - 3, 9, 7);
+      b.fillStyle = p.color; b.fillRect(x - 3, y - 2, 7, 5);
+      b.fillStyle = '#ffffff'; b.fillRect(x - 3, y - 2, 1, 1); b.fillRect(x - 2, y - 1, 1, 1); b.fillRect(x - 1, y, 1, 1); b.fillRect(x, y + 1, 1, 1); b.fillRect(x + 1, y, 1, 1); b.fillRect(x + 2, y - 1, 1, 1); b.fillRect(x + 3, y - 2, 1, 1);
+      if (Math.random() < .7) parts.push({ x: x + rnd(-2, 2), y: y + rnd(-1, 2), vx: rnd(-4, 4), vy: rnd(-2, 6), life: .5, max: .5, c: p.color });
+    }
+  }
   function kudos(fromId, toId) {
     const a = chars.get(fromId), z = chars.get(toId);
     if (z) { z.glow = 6; burst(z.x, z.y - 22, 18, '#FAAC37'); }
@@ -450,7 +484,7 @@
           ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; }
           if (ch.state === 'checkin') {
             const t = chars.get(ch.target); ch.dir = ch.face || 'down';
-            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.4); ch.timer = 5.2; }
+            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.4); if (global.SFX && active) global.SFX.play('tick'); ch.timer = 5.2; }
             else { ch.state = 'idle'; ch.timer = .5; }
           }
         }
@@ -557,6 +591,7 @@
     for (const ch of chars.values()) if (ch.glow > 0 && ch.state !== 'pending' && global.HuddleGlow) global.HuddleGlow(b, ch.x, ch.y - 10, 16, '98,255,229', Math.min(.35, ch.glow / 20));
     for (const p of parts) { b.globalAlpha = Math.max(0, p.life / p.max); b.fillStyle = p.c; b.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+    drawPackets();
 
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.imageSmoothingEnabled = false;
     dctx.drawImage(bgL, 0, 0);
@@ -576,8 +611,18 @@
     return { y: head, below: false, lvl: k % 2, head };
   }
 
+  function packetLabels(H) {
+    const fs = Math.max(11, remPx * .95);
+    for (const p of packets) {
+      const q = packetPos(p); if (!q) continue;
+      H.tag(dctx, ox + q[0] * scale, oy + (q[1] - 9) * scale, fs, p.label, p.color, scale * 80);
+    }
+  }
   function hud() {
     const H = global.HuddleHUD; if (!H) return;
+    try { hudInner(H); } finally { packetLabels(H); }
+  }
+  function hudInner(H) {
     drawScreenContent(H);
     const fs = Math.max(12, remPx * 1.1), maxW = TS * 2.3 * scale;
     // seated tags are fixed; tags of people walking about step up until they clear every other tag
@@ -639,6 +684,10 @@
 
   function update(dt) {
     T += dt;
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const p = packets[i]; p.t += dt;
+      if (p.t >= p.dur) { const z = chars.get(p.z); if (z) { const [zx, zy] = chest(z); burst(zx, zy, 16, p.color); z.glow = 4; } packets.splice(i, 1); if (p.cb) try { p.cb(); } catch (e) { console.error(e); } }
+    }
     for (const ch of chars.values()) updateChar(ch, dt);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
     // newcomers walk in through the door while the classroom is on screen
@@ -671,7 +720,7 @@
   }
 
   global.Classroom = {
-    init, update, render, sync, say, kudos, setScreenText,
+    init, update, render, sync, say, kudos, setScreenText, packet, link,
     chars,
     get active() { return active; },
     set active(v) { if (v && !active) pendingT = .6; active = !!v; },

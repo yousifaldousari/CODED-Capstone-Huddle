@@ -225,3 +225,10 @@ body:not([data-state="empty"]) .hero .tag { display: none; }
 body:not([data-state="empty"]) .hero h1 { font-size: 4.4rem; line-height: 1.2; }
 body:not([data-state="empty"]) .hero h2 { font-size: 2rem; margin: .1rem 0 .5rem; }
 body:not([data-state="empty"]) .hero .code { font-size: 1.15rem; padding: .35rem .9rem; }
+
+/* sound toggle in the top bar */
+.snd { display: inline-flex; align-items: center; gap: .45rem; font: 700 .95rem var(--sans); color: #fff; background: rgba(98,255,229,.08); border: 1px solid var(--line); border-radius: .6rem; padding: .35rem .7rem; cursor: pointer; white-space: nowrap; }
+.snd.need { border-color: rgba(250,172,55,.6); background: rgba(250,172,55,.12); animation: pulse 1.6s infinite; }
+.snd.off { opacity: .6; }
+.toast.invite { border-color: #62FFE5; } .toast.reply-200 { border-color: #31CC66; } .toast.reply-202 { border-color: #FAAC37; } .toast.reply-429 { border-color: #F72961; }
+.toast .t1 .mono { font-family: var(--mono); font-size: .95em; color: #62FFE5; }
