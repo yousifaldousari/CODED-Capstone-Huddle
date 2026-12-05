@@ -22,6 +22,8 @@
   const html = (s) => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
   const firstName = (n) => (global.HuddleUtil ? global.HuddleUtil.firstName(n) : String(n || '').split(' ')[0]);
   const isTrack = (p) => (p && p.track === 'cyber' ? 'cyber' : 'ds');
+  // girl ↔ girl and man ↔ man only: nothing on screen links a woman and a man
+  const genderOf = (p) => { const r = (CFG.roster || []).find((x) => p && (x.name === p.name || x.ar === p.name)); return r && r.g ? r.g : p && p.look && p.look.style === 'abaya' ? 'f' : 'm'; };
   let ctx = { people: () => ({}), seatOf: () => null, finale: false, demo: false, rosterSize: 0 };
   let host = null, inLab = 0;
   const busy = { reveal: false, arrival: false, sky: false, final: false, full: false };
@@ -175,7 +177,7 @@
         let from;
         if (person) { const s = C && C.seatScreen && ctx.seatOf(person[0]) ? C.seatScreen(ctx.seatOf(person[0])) : C && C.charScreen ? C.charScreen(person[0]) : null; from = s ? [s.x, s.y] : null; }
         if (!from) from = [r.x + Math.random() * r.w, r.y + Math.random() * r.h];
-        stars.push({ t, col, hi, from, to: pt, person: !!person, d: Math.random() * .9, tw: Math.random() * 6.28 });
+        stars.push({ t, col, hi, from, to: pt, person: !!person, g: person ? genderOf(person[1]) : null, d: Math.random() * .9, tw: Math.random() * 6.28 });
       });
     });
     const T0 = performance.now(), DUR = 12000;
@@ -188,11 +190,12 @@
       // the marks themselves glow in once the stars have landed
       const glow = tt < 4.6 ? 0 : tt < 6 ? (tt - 4.6) / 1.4 : tt > 10.2 ? Math.max(0, (11.4 - tt) / 1.2) : 1;
       if (glow > 0) marks.forEach((m) => { if (!(m.im.complete && m.im.naturalWidth)) return; const w = mh * B().ratio(m.t); x.globalAlpha = .13 * glow; x.drawImage(m.im, m.gx - w / 2, r.y + r.h * .47 - mh / 2, w, mh); x.globalAlpha = 1; });
-      // lines between the people of a track (a chain in reading order)
+      // lines between the people of a track, girls with girls and men with men (a chain in reading order)
       if (tt > 4.2 && tt < 11) {
         const la = Math.min(1, (tt - 4.2) / 1) * (tt > 10 ? (11 - tt) : 1);
-        ['ds', 'cyber'].forEach((t) => {
-          const ps = stars.filter((s) => s.person && s.t === t).sort((a, z) => a.to[1] - z.to[1] || a.to[0] - z.to[0]);
+        [['ds', 'm'], ['ds', 'f'], ['cyber', 'm'], ['cyber', 'f']].forEach(([t, g]) => {
+          const ps = stars.filter((s) => s.person && s.t === t && s.g === g).sort((a, z) => a.to[1] - z.to[1] || a.to[0] - z.to[0]);
+          if (ps.length < 2) return;
           x.strokeStyle = t === 'ds' ? `rgba(217,163,245,${.45 * la})` : `rgba(143,160,255,${.5 * la})`; x.lineWidth = 1.2; x.beginPath();
           ps.forEach((s, i) => (i ? x.lineTo(s.to[0], s.to[1]) : x.moveTo(s.to[0], s.to[1]))); x.stroke();
         });
@@ -231,7 +234,7 @@
     if (left > 10.5 || left < -2) return;
     finalDone.add(target); busy.final = true;
     const isGrad = /GRAD/.test(label);
-    const el = html(`<div class="fc"><div class="fc-lbl">${isGrad ? 'Graduation · التخرّج' : 'Demo Day · يوم العرض'}</div><div class="fc-num tnum">10</div><div class="fc-go"><b>It's time!</b><span class="ar" lang="ar">حان الوقت!</span></div></div>`);
+    const el = html(`<div class="fc"><div class="fc-lbl">${isGrad ? 'Graduation · التخرّج' : 'Demo Day'}</div><div class="fc-num tnum">10</div><div class="fc-go"><b>It's time!</b><span class="ar" lang="ar">حان الوقت!</span></div></div>`);
     host.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
     const num = el.querySelector('.fc-num');
     const tick = () => {
@@ -259,13 +262,15 @@
   async function fullHouse() {
     if (!host || quiet()) return;
     while (busy.arrival || busy.reveal || busy.sky) await wait(400);
+    if (quiet()) return;
     busy.full = true;
     const el = html(`<div class="fh"><div class="fh-card"><div class="fh-marks">${B() ? B().emblem('ds') + B().emblem('cyber') : ''}</div><b>Full house!</b><span class="fh-en">Everyone is in the Lab today.</span><span class="ar" lang="ar">الدفعة كاملة اليوم، كفو عليكم!</span></div></div>`);
     for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'cf ' + (i % 2 ? 'ds' : 'cy'); c.style.left = (Math.random() * 100) + '%'; c.style.setProperty('--d', (Math.random() * 1.2).toFixed(2) + 's'); c.style.setProperty('--x', ((Math.random() - .5) * 18).toFixed(1) + 'rem'); c.style.setProperty('--r', (Math.random() * 720 - 360).toFixed(0) + 'deg'); el.appendChild(c); }
     host.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(() => el.querySelectorAll('.emblem').forEach(play), 400);
     sfx('fanfare'); for (let i = 0; i < 4; i++) setTimeout(() => global.Town && global.Town.firework(), i * 400);
-    await wait(6500); el.classList.add('out'); await wait(800); el.remove(); busy.full = false;
+    for (let k = 0; k < 65 && !quiet(); k++) await wait(100); // the finale takes over at once
+    el.classList.add('out'); await wait(800); el.remove(); busy.full = false;
   }
 
   // ------------------------------------------------------------ SCHEDULE + KEYS

@@ -262,3 +262,8 @@ body:not([data-state="empty"]) .hero .code { font-size: 1.15rem; padding: .35rem
 .snd.off { opacity: .6; }
 .toast.invite { border-color: #62FFE5; } .toast.reply-200 { border-color: #31CC66; } .toast.reply-202 { border-color: #FAAC37; } .toast.reply-429 { border-color: #F72961; }
 .toast .t1 .mono { font-family: var(--mono); font-size: .95em; color: #62FFE5; }
+
+/* Big screen: no live blur behind glass. Re-blurring the moving Lab every frame costs ~40% of the frame rate;
+   the panels sit on a dark background anyway, so a denser glass looks the same. The phone keeps its blur. */
+body.screen *, body.screen *::before, body.screen *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.screen .glass { background: var(--gl), rgba(8,18,48,.9); }
