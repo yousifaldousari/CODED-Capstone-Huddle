@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODED · Capstone Huddle — أسبوع المشروع النهائي</title>
+<meta name="theme-color" content="#14243F">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/screen.css">
+</head>
+<body class="screen">
+  <canvas id="town" aria-label="Pixel-art CODED campus at night"></canvas>
+  <div class="crt" aria-hidden="true"></div>
+
+  <!-- Boot sequence -->
+  <div id="boot" class="boot" aria-hidden="true">
+    <pre id="bootLog"></pre>
+  </div>
+
+  <!-- Top terminal bar -->
+  <header class="topbar glass">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="prompt"><span class="c-green">coded@campus</span>:<span class="c-blue">~/capstone</span>$ <span id="cmd">./huddle --live</span><span class="caret">█</span></div>
+    <div class="week">
+      <span class="lbl">WEEK <b id="weekNow">10</b>/<b id="weekTotal">10</b></span>
+      <div class="bar" id="weekBar"></div>
+    </div>
+    <div class="countdown" id="countdown" hidden>
+      <span class="lbl">DEMO DAY <span class="ar">يوم العرض</span></span>
+      <b id="cdVal">--</b>
+    </div>
+    <div class="clock"><b id="clock">--:--</b><span id="dateAr" class="ar"></span></div>
+    <div class="mode" id="modeBadge">LIVE</div>
+  </header>
+
+  <!-- Hero rotating message -->
+  <section class="hero" aria-live="polite">
+    <div class="tag" id="heroTag">// capstone_week.init()</div>
+    <h1 class="ar" id="heroAr">كفو عليكم!</h1>
+    <h2 id="heroEn">You crushed it.</h2>
+    <div class="code" id="heroCode"><span class="c-dim">&gt;</span> <span id="heroCodeText"></span><span class="caret">_</span></div>
+  </section>
+
+  <!-- QR panel -->
+  <aside class="panel glass qr-panel">
+    <div class="panel-title"><span>scan_to_enter.sh</span><span class="ar">امسح وادخل</span></div>
+    <div class="qr-wrap"><canvas id="qr" width="300" height="300"></canvas><div class="qr-corner tl"></div><div class="qr-corner tr"></div><div class="qr-corner bl"></div><div class="qr-corner br"></div></div>
+    <div class="qr-url" id="qrUrl"></div>
+    <ol class="steps">
+      <li><b>01</b> Sign in with your CODED Google <span class="ar">سجّل بإيميل كودد</span></li>
+      <li><b>02</b> Build your avatar <span class="ar">صمّم شخصيتك</span></li>
+      <li><b>03</b> Pick your seat <span class="ar">اختر مقعدك</span></li>
+    </ol>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>in the room<br><i class="ar">بالقاعة</i></span></div>
+      <div class="stat ds"><b id="stDs">0</b><span>Data Science<br><i class="ar">علوم البيانات</i></span></div>
+      <div class="stat cy"><b id="stCy">0</b><span>Cybersecurity<br><i class="ar">الأمن السيبراني</i></span></div>
+    </div>
+  </aside>
+
+  <!-- Seat map -->
+  <aside class="panel glass seat-panel">
+    <div class="panel-title"><span>classroom.map</span><span class="ar">خريطة القاعة</span><span class="pill" id="seatCount">0/48</span></div>
+    <div class="stage">▼ SCREEN · الشاشة ▼</div>
+    <div class="seats" id="seats"></div>
+    <div class="legend"><span><i class="ds"></i>DS</span><span><i class="cy"></i>Cyber</span><span><i class="free"></i>Free · متاح</span></div>
+  </aside>
+
+  <!-- Ticker -->
+  <footer class="ticker"><div class="ticker-label">LIVE ●</div><div class="ticker-track"><div id="ticker"></div></div></footer>
+
+  <div id="toasts" class="toasts"></div>
+
+  <!-- Admin (press A) -->
+  <div id="admin" class="admin glass" hidden>
+    <h3>admin.panel <span class="ar">لوحة التحكم</span></h3>
+    <p id="adminInfo"></p>
+    <div class="admin-row">
+      <button id="btnDemo" class="btn">▶ Demo arrivals (D)</button>
+      <button id="btnFire" class="btn">✦ Fireworks (W)</button>
+      <button id="btnFull" class="btn">⛶ Fullscreen (F)</button>
+    </div>
+    <div class="admin-row">
+      <button id="btnReset" class="btn danger">⟲ Reset room — seats & people</button>
+    </div>
+    <p class="hint">Keys: <b>A</b> admin · <b>D</b> demo · <b>W</b> fireworks · <b>F</b> fullscreen · <b>H</b> hide panels</p>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/messages.js"></script>
+  <script src="js/town.js"></script>
+  <script src="js/screen.js"></script>
+</body>
+</html>

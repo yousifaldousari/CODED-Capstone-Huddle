@@ -1,0 +1,9 @@
+{
+  "name": "CODED Capstone Huddle",
+  "short_name": "Huddle",
+  "start_url": "join.html",
+  "display": "standalone",
+  "background_color": "#14243F",
+  "theme_color": "#14243F",
+  "icons": [{ "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,29 @@
+/* CODED Capstone Huddle — shared theme (CODED brand + terminal) */
+:root {
+  --navy: #14243F; --midnight: #00112F; --space: #080827; --blue: #004AA3;
+  --ds: #C466EF; --cyber: #2D9BFD; --red: #F72961; --aqua: #62FFE5; --cyan: #16D7D1;
+  --gold: #FAAC37; --green: #31CC66; --white: #fff; --dim: #8b97b8;
+  --glass: rgba(8, 14, 40, .72); --line: rgba(98, 255, 229, .25);
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --pixel: 'Press Start 2P', var(--mono);
+  --arabic: 'Tajawal', 'Reem Kufi', system-ui, sans-serif;
+  --kufi: 'Reem Kufi', 'Tajawal', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--space); color: var(--white); font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+.ar { font-family: var(--arabic); direction: rtl; unicode-bidi: isolate; }
+.c-green { color: var(--aqua); } .c-blue { color: #7fb4ff; } .c-dim { color: var(--dim); } .c-ds { color: var(--ds); } .c-cy { color: var(--cyber); }
+.glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+.caret { animation: blink 1s steps(1) infinite; color: var(--aqua); margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+.btn { font: 600 14px var(--mono); color: var(--white); background: rgba(98,255,229,.08); border: 1px solid var(--line); padding: 12px 16px; border-radius: 10px; cursor: pointer; transition: .15s; }
+.btn:hover { background: rgba(98,255,229,.18); border-color: var(--aqua); }
+.btn:active { transform: translateY(1px); }
+.btn.danger { border-color: rgba(247,41,97,.5); background: rgba(247,41,97,.12); }
+.crt { position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.08) 2px 3px);
+  mix-blend-mode: multiply; }
+.crt::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.45) 100%); }
+canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }

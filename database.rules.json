@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email == 'ADMIN_EMAIL@joincoded.com'",
+        "participants": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && auth.token.email.matches(/.*@joincoded[.]com$/)",
+            ".validate": "newData.hasChildren(['name', 'track', 'look']) && newData.child('name').isString() && newData.child('name').val().length <= 40"
+          }
+        },
+        "seats": {
+          "$seat": {
+            ".write": "auth != null && auth.token.email.matches(/.*@joincoded[.]com$/) && ((!data.exists() && newData.val() == auth.uid) || (data.val() == auth.uid && (!newData.exists() || newData.val() == auth.uid)))"
+          }
+        },
+        "events": {
+          ".indexOn": ["ts"],
+          "$event": {
+            ".write": "auth != null && !data.exists() && auth.token.email.matches(/.*@joincoded[.]com$/) && newData.child('uid').val() == auth.uid",
+            ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 80 && newData.child('ts').val() <= now"
+          }
+        }
+      }
+    }
+  }
+}
