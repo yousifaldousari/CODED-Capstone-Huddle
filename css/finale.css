@@ -1,1 +1,33 @@
-/* Finale styles (graduation, key G) */
+/* Finale styles (graduation, key G): CODED glass for the photo chip and the Wall of Wishes band.
+   The banner, track labels and countdown are drawn on the canvas (js/finale.js) so they are in the photo. */
+
+.photo-chip { top: 18.2rem; display: flex; align-items: center; gap: .6rem; padding: .7rem 1.4rem; border-radius: 2rem;
+  font: 700 1.2rem var(--sans); color: var(--ink-2);
+  background: var(--gl), var(--gl-base); border: 1px solid var(--gl-edge);
+  backdrop-filter: blur(12px) saturate(1.35); -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  box-shadow: var(--gl-sh), 0 0 2rem rgba(98,255,229,.18);
+  animation: finChip .6s var(--ease-out) both; }
+.photo-chip b { display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.8rem; padding: 0 .4rem; border-radius: .45rem;
+  font: 800 1rem var(--mono); color: #fff; background: rgba(255,255,255,.1); border: 1px solid var(--gl-edge-hi); }
+.photo-chip .ar { color: #fff; }
+@keyframes finChip { from { opacity: 0; transform: translateY(-.8rem) scale(.96); } }
+
+/* Wall of Wishes: a glass band across the sky, under the banner */
+.credits { top: 12.8rem; height: 4.2rem; left: 5%; right: 5%; border-radius: 2.1rem; padding: .35rem;
+  background: var(--gl), var(--gl-base); border: 1px solid var(--gl-edge);
+  backdrop-filter: blur(12px) saturate(1.35); -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  box-shadow: var(--gl-sh), 0 0 2.6rem rgba(196,102,239,.18);
+  animation: finChip .7s var(--ease-out) both; }
+.credits::after { content: ''; position: absolute; left: 2rem; right: 2rem; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+.credits-head { height: 100%; border-radius: 1.8rem; padding: 0 1.3rem; gap: .5rem; font: 800 1.25rem var(--sans); white-space: nowrap;
+  background: linear-gradient(120deg, rgba(196,102,239,.9), rgba(45,75,253,.9));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 1.4rem rgba(196,102,239,.35); }
+.credits-roll { mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+#creditsList { gap: 3.6rem; }
+/* each wish: a small glowing dot instead of the emoji, the wish, then the name */
+.cw { font-size: 0; align-items: center; gap: .8rem; }
+.cw::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; flex: none; align-self: center;
+  background: linear-gradient(135deg, #C466EF, #2D4BFD); box-shadow: 0 0 .7rem rgba(196,102,239,.8); }
+.cw p { font: 700 1.5rem var(--arabic); color: #fff; }
+.cw b { font: 600 1.1rem var(--sans); color: var(--ds-ink); opacity: .9; }

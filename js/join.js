@@ -10,6 +10,9 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  // brand marks (js/brand.js); empty string if the file failed to load, so nothing breaks
+  const mk = (name, o) => (window.Brand ? window.Brand.svg(name, o) : '');
+  const markOf = (t) => (t === 'cyber' ? 'cyber' : 'ds');
   const ME_KEY = 'huddle:me:' + Store.ROOM;
   const WISH_MAX = 3;
   let me = load();
@@ -131,10 +134,10 @@
     const box = $('whoList'); box.innerHTML = '';
     const guess = rosterMatch(user && user.name);
     const takenNames = new Set(Object.values(room.participants || {}).map((p) => p && p.name));
-    [['ds', 'Data Science', 'AI & DS'], ['cyber', 'CyS', 'Cybersecurity']].forEach(([t, en, ar]) => {
-      const g = document.createElement('div'); g.className = 'who-group';
+    [['ds', 'Data Science', 'AI & Data'], ['cyber', 'Cybersecurity', 'CyS']].forEach(([t, en, ar]) => {
+      const g = document.createElement('div'); g.className = 'who-group ' + t;
       const list = ROSTER.map((r, i) => [r, i]).filter(([r]) => r.track === t);
-      g.innerHTML = `<h5><b>${en}</b><span>${ar} · ${list.length}</span></h5>`;
+      g.innerHTML = `<h5><b><span class="gm">${mk(markOf(t), { title: false })}</span>${en}</b><span>${ar} · ${list.length}</span></h5>`;
       const grid = document.createElement('div'); grid.className = 'who-grid';
       list.forEach(([r, i]) => {
         const b = document.createElement('button'); b.className = 'who-btn ' + t + (i === guess ? ' match' : '') + (takenNames.has(r.name) ? ' taken' : '');
@@ -186,6 +189,7 @@
   let pvDir = 0, pvAnim = 0, pvLoop = false;
   function renderBuild() {
     const p = me.profile, L = p.look;
+    document.body.dataset.track = p.track || '';
     $('bName').value = p.name || '';
     $('bName').oninput = () => { p.name = $('bName').value.slice(0, 24); $('pvName').textContent = U.firstName(p.name) || '—'; save(); };
     $('pvName').textContent = U.firstName(p.name) || '—';
@@ -410,10 +414,12 @@
   Store.on('screen', setLive); setInterval(setLive, 4000);
   function renderHome() {
     const p = me.profile, tr = CFG.tracks[p.track] || CFG.tracks.ds;
-    $('pass').classList.toggle('cyber', p.track === 'cyber');
+    document.body.dataset.track = p.track || '';
+    $('pass').classList.toggle('cyber', p.track === 'cyber'); $('pass').classList.toggle('ds', p.track !== 'cyber');
     $('passName').textContent = p.name;
-    $('passTrack').innerHTML = `${tr.icon} ${tr.en}`;
-    $('passSeat').textContent = me.seat || '—';
+    $('passTrack').innerHTML = `<span class="ptm">${mk(markOf(p.track), { title: false })}</span><span>${esc(tr.en)}</span>`;
+    $('passMark').innerHTML = mk(markOf(p.track), { title: false });
+    $('passSeat').textContent = me.seat || '--';
     $('passWeek').textContent = CFG.currentWeek + '/' + CFG.totalWeeks;
     $('passCode').textContent = Store.ROOM.toUpperCase();
     const pc = $('passAv').getContext('2d'); pc.imageSmoothingEnabled = false; pc.clearRect(0, 0, 48, 56);
@@ -457,7 +463,7 @@
   function hypeState() {
     const b = $('btnHype'), left = Math.ceil(((me.lastHype || 0) + 20000 - Date.now()) / 1000);
     if (left > 0) { b.disabled = true; b.querySelector('.hl').textContent = `🔥 Recharging ${left}s… · يشحن`; setTimeout(hypeState, 1000); }
-    else { b.disabled = false; b.querySelector('.hl').textContent = '🔥 HYPE THE ROOM 🔥'; }
+    else { b.disabled = false; b.querySelector('.hl').textContent = '🔥 HYPE THE LAB 🔥'; }
   }
   $('btnHype').onclick = async () => {
     sfx('hype');
@@ -493,13 +499,14 @@
   let kdTo = null, kdWhy = null, lastKudos = 0;
   function renderKudos() {
     const q = ($('kdSearch').value || '').trim().toLowerCase();
-    const staff = (CFG.staff || []).map((s) => [s.id, { name: s.name, track: 'staff', look: s.look }]);
+    const staff = (CFG.staff || []).map((s) => [s.id, { name: s.name, track: 'staff', look: s.look, of: s.of }]);
     const list = staff; // thanks go to the instructors only
     const shown = list.filter(([, p]) => !q || String(p.name).toLowerCase().includes(q)).slice(0, 24);
     const box = $('kdPeople'); box.innerHTML = '';
     shown.forEach(([uid, p]) => {
       const b = document.createElement('button'); b.className = 'person' + (kdTo === uid ? ' on' : '') + (p.track === 'cyber' ? ' cy' : p.track === 'staff' ? ' staff' : ' ds');
       b.appendChild(bustCanvas(p.look, 16)); const s = document.createElement('span'); s.dir = 'auto'; s.textContent = U.firstName(p.name); b.appendChild(s);
+      if (p.of) b.insertAdjacentHTML('beforeend', `<i class="pm ${p.of === 'cyber' ? 'cy' : 'ds'}">${mk(markOf(p.of), { title: false })}</i>`);
       b.setAttribute('aria-pressed', kdTo === uid);
       b.onclick = () => { kdTo = uid; renderKudos(); }; box.appendChild(b);
     });
@@ -557,37 +564,92 @@
   let qi = 0; setInterval(() => { if ($('sHome').hidden) return; const m = M.hero[qi++ % M.hero.length]; $('qAr').textContent = m.ar; $('qEn').textContent = m.en; }, 6000);
 
   // ------------------------------------------------------------ STORY CARD (1080×1920 PNG)
+  // CODED glass: navy night, track glow, one glass card with the avatar, real wordmark and course mark
+  function rr(x, X, Y, W, H, r) { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, W, H, r); else x.rect(X, Y, W, H); }
+  // a brand mark filled with a vertical gradient, as an offscreen canvas
+  function gradMark(name, h, c1, c2) {
+    const B = window.Brand; if (!B) return null;
+    const im = B.img(name, '#fff'); if (!im.complete || !im.naturalWidth) return null;
+    const w = Math.round(h * im.naturalWidth / im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = Math.round(h);
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+    x.globalCompositeOperation = 'source-in'; const g = x.createLinearGradient(0, 0, w * .35, h); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    return c;
+  }
+  function glassPanel(x, X, Y, W, H, r, tint) {
+    x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 90; x.shadowOffsetY = 40;
+    rr(x, X, Y, W, H, r); x.fillStyle = 'rgba(8,20,50,.55)'; x.fill(); x.restore();
+    x.save(); rr(x, X, Y, W, H, r); x.clip();
+    const g = x.createLinearGradient(X, Y, X + W * .6, Y + H); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.55, 'rgba(255,255,255,.04)'); g.addColorStop(1, 'rgba(255,255,255,.08)'); x.fillStyle = g; x.fillRect(X, Y, W, H);
+    const rg = x.createRadialGradient(X, Y, 0, X, Y, W * 1.1); rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(.55, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(X, Y, W, H);
+    if (tint) { const tg = x.createRadialGradient(X + W / 2, Y + H * .42, 10, X + W / 2, Y + H * .42, W * .62); tg.addColorStop(0, tint + '66'); tg.addColorStop(1, tint + '00'); x.fillStyle = tg; x.fillRect(X, Y, W, H); }
+    x.restore();
+    rr(x, X + 1, Y + 1, W - 2, H - 2, r); x.lineWidth = 2; x.strokeStyle = 'rgba(216,236,255,.3)'; x.stroke();
+    x.save(); rr(x, X + 1, Y + 1, W - 2, H - 2, r); x.clip(); x.fillStyle = 'rgba(255,255,255,.45)'; x.fillRect(X + r, Y + 1, W - 2 * r, 2); x.restore(); // top rim light
+  }
+  function chip(x, cx, cy, label, value, w) {
+    const h = 128; glassPanel(x, cx - w / 2, cy - h / 2, w, h, 28);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
+    x.fillStyle = 'rgba(203,214,239,.75)'; x.font = '700 26px "CODED Type", "Plus Jakarta Sans", sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '4px';
+    x.fillText(label, cx, cy - 26); if ('letterSpacing' in x) x.letterSpacing = '0px';
+    x.fillStyle = '#fff'; x.font = '800 46px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText(value, cx, cy + 22);
+  }
   async function storyCard() {
     try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
+    try { if (window.Brand) await Promise.race([window.Brand.ready, new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
     const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'), p = me.profile, tr = CFG.tracks[p.track] || CFG.tracks.ds;
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#14243F'); g.addColorStop(1, '#00112F'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    const rg = x.createRadialGradient(W / 2, 960, 40, W / 2, 960, 620); rg.addColorStop(0, tr.color + '88'); rg.addColorStop(1, tr.color + '00'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
-    x.strokeStyle = 'rgba(98,255,229,.07)'; x.lineWidth = 2; for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let i = 0; i <= H; i += 60) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
-    for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${.3 + Math.random() * .6})`; const s = Math.random() < .2 ? 6 : 3; x.fillRect(Math.floor(Math.random() * W / 3) * 3, Math.floor(Math.random() * 200) * 3, s, s); }
-    const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#C466EF'); bar.addColorStop(1, '#2D4BFD'); x.fillStyle = bar; x.fillRect(0, 0, W, 16); x.fillRect(0, H - 16, W, 16);
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    x.font = '800 54px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('CODED · Capstone Week', W / 2, 170);
-    x.fillStyle = '#62FFE5'; x.font = '600 34px "JetBrains Mono", monospace'; x.fillText('$ git tag -a v1.0 -m "graduated"', W / 2, 240);
-    x.fillStyle = '#fff'; x.font = '700 76px "CODED Type", "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 370); x.direction = 'ltr';
-    x.font = '800 52px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText(CFG.classOf ? CFG.classOf.en : 'Class of 2026', W / 2, 460);
-    // avatar
+    const x = c.getContext('2d'), p = me.profile, cy = p.track === 'cyber', tr = CFG.tracks[p.track] || CFG.tracks.ds;
+    const tc = cy ? '#2D4BFD' : '#C466EF', tInk = cy ? '#8FA0FF' : '#D9A3F5', other = cy ? '#C466EF' : '#2D4BFD';
+    // night
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c1f4a'); g.addColorStop(.5, '#061334'); g.addColorStop(1, '#00112F'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const orb = (ox, oy, r, col, a) => { const o = x.createRadialGradient(ox, oy, 0, ox, oy, r); o.addColorStop(0, col + a); o.addColorStop(1, col + '00'); x.fillStyle = o; x.fillRect(0, 0, W, H); };
+    orb(W * .9, 260, 760, tc, '70'); orb(W * .05, 1500, 720, other, '40'); orb(W / 2, 1120, 560, tc, '38');
+    // pixel grid that fades out, and a few stars
+    const gl = x.createLinearGradient(0, 0, 0, 720); gl.addColorStop(0, 'rgba(216,236,255,.07)'); gl.addColorStop(1, 'rgba(216,236,255,0)');
+    x.strokeStyle = gl; x.lineWidth = 2;
+    for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 720); x.stroke(); }
+    for (let i = 0; i <= 720; i += 60) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${.25 + Math.random() * .55})`; const s = Math.random() < .2 ? 6 : 3; x.fillRect(Math.floor(Math.random() * W / 3) * 3, Math.floor(Math.random() * 160) * 3, s, s); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
+    // header: the real CODED wordmark
+    if (window.Brand) window.Brand.draw(x, 'wordmark', '#fff', W / 2, 150, 92);
+    x.fillStyle = 'rgba(216,236,255,.8)'; x.font = '700 30px "CODED Type", "Plus Jakarta Sans", sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '10px';
+    x.fillText('CAPSTONE WEEK', W / 2 + 5, 262); if ('letterSpacing' in x) x.letterSpacing = '0px';
+    x.fillStyle = '#fff'; x.font = '700 84px "CODED Type", "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 372); x.direction = 'ltr';
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 50px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText(CFG.classOf ? CFG.classOf.en : 'Class of 2026', W / 2, 462);
+    // the glass card
+    const CX = 90, CY = 540, CW = 900, CH = 1060;
+    glassPanel(x, CX, CY, CW, CH, 56, tc);
+    // course mark, top left, with its name
+    const gm = gradMark(markOf(p.track), 84, '#ffffff', tc);
+    if (gm) { x.save(); x.shadowColor = tc; x.shadowBlur = 40; x.drawImage(gm, CX + 60, CY + 56); x.restore(); }
+    x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '800 40px "CODED Type", "Plus Jakarta Sans", sans-serif';
+    x.fillText(tr.en, CX + 60 + (gm ? gm.width + 26 : 0), CY + 100);
+    // CODED mark, top right
+    x.textAlign = 'center'; if (window.Brand) { x.globalAlpha = .9; window.Brand.draw(x, 'mark', '#fff', CX + CW - 60, CY + 100, 40, 'right'); x.globalAlpha = 1; }
+    // avatar on a glowing pedestal
+    const fy = CY + 650;
+    const ped = x.createRadialGradient(W / 2, fy, 10, W / 2, fy, 300); ped.addColorStop(0, tc + 'aa'); ped.addColorStop(1, tc + '00');
+    x.save(); x.translate(W / 2, fy); x.scale(1, .18); x.translate(-W / 2, -fy); x.fillStyle = ped; x.beginPath(); x.arc(W / 2, fy, 300, 0, 7); x.fill(); x.restore();
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, fy + 2, 170, 26, 0, 0, 7); x.fill();
     x.imageSmoothingEnabled = false;
-    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, 1268, 230, 34, 0, 0, 7); x.fill();
-    PX.drawChar(x, PX.normalizeLook(p.look), 'down', 0, W / 2, 1270, 26);
-    // name & track
+    PX.drawChar(x, PX.normalizeLook(p.look), 'down', 0, W / 2, fy, 20);
+    x.imageSmoothingEnabled = true;
+    // name
     const name = String(p.name || '');
-    x.fillStyle = '#fff'; let fs = 112; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
-    while (x.measureText(name).width > W - 140 && fs > 60) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
-    x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, 1400); x.direction = 'ltr';
-    const tt = `${tr.en}`; x.font = '800 46px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif'; const tw = x.measureText(tt).width + 80;
-    x.fillStyle = tr.color; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - tw / 2, 1470, tw, 88, 44) : x.rect(W / 2 - tw / 2, 1470, tw, 88); x.fill();
-    x.fillStyle = '#fff'; x.fillText(tt, W / 2, 1516);
-    // seat + week
-    x.font = '40px "Press Start 2P", "JetBrains Mono", monospace'; x.fillStyle = '#62FFE5';
-    x.fillText(`SEAT ${me.seat || '—'}  ·  WEEK ${CFG.currentWeek}/${CFG.totalWeeks} ✓`, W / 2, 1650);
-    x.font = '700 44px "CODED Type", "Tajawal", sans-serif'; x.fillStyle = '#fff'; x.direction = 'rtl'; x.fillText('١٠ أسابيع… وخلصنا!', W / 2, 1760); x.direction = 'ltr';
-    x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('#CODED  #CapstoneWeek', W / 2, 1830);
+    x.fillStyle = '#fff'; let fs = 104; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
+    while (x.measureText(name).width > CW - 120 && fs > 56) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
+    x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, CY + 760); x.direction = 'ltr';
+    x.fillStyle = tInk; x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('Capstone Week · Kuwait 2026', W / 2, CY + 836);
+    // seat, week, demo day
+    const cw = 250, gap = 24, y0 = CY + CH - 118;
+    chip(x, W / 2 - cw - gap, y0, 'SEAT', me.seat || '--', cw);
+    chip(x, W / 2, y0, 'WEEK', `${CFG.currentWeek}/${CFG.totalWeeks}`, cw);
+    let dd = 'DEMO'; try { if (CFG.demoDay) dd = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuwait' }).format(new Date(CFG.demoDay)).toUpperCase(); } catch (e) {}
+    chip(x, W / 2 + cw + gap, y0, 'DEMO DAY', dd, cw);
+    // footer
+    x.font = '700 50px "CODED Type", "Tajawal", sans-serif'; x.fillStyle = '#fff'; x.direction = 'rtl'; x.fillText('١٠ أسابيع… وخلصنا!', W / 2, 1712); x.direction = 'ltr';
+    x.font = '700 32px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillStyle = 'rgba(216,236,255,.72)'; x.fillText('#CODED   #CapstoneWeek', W / 2, 1792);
+    const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#C466EF'); bar.addColorStop(1, '#2D4BFD'); x.fillStyle = bar; x.fillRect(W / 2 - 90, 1856, 180, 6);
     return new Promise((res) => c.toBlob(res, 'image/png'));
   }
   $('btnShare').onclick = async () => {

@@ -19,16 +19,22 @@
   <div class="bg-grid" aria-hidden="true"></div>
 
   <header class="jtop">
-    <!-- Brand slot: swap for <img src="assets/brand/coded-logo-white.svg" alt="CODED" height="22"> when the official logo is added (see README) -->
-    <div class="logo"><span class="mark mono">&lt;/&gt;</span><span class="word">CODED</span><i></i><span class="prod">Capstone Huddle</span></div>
+    <div class="logo"><span class="wm" data-brand="wordmark"></span><i></i><span class="prod">Capstone Huddle</span></div>
     <div class="top-r"><button class="snd-btn" id="sndBtn" aria-label="Sound on/off">🔊</button><div class="room mono" id="roomTag">#room</div></div>
   </header>
 
   <main>
     <!-- ============ LOGIN ============ -->
     <section class="screen-s" id="sLogin">
-      <h1 class="title ar" lang="ar">أسبوع الـ Capstone</h1>
-      <p class="subtitle">CAPSTONE WEEK <span>· Data Science × Cybersecurity</span></p>
+      <div class="jhero">
+        <div class="emblems" aria-label="Data Science and Cybersecurity">
+          <div class="emb ds"><span class="emb-tile"><span data-emblem="ds"></span></span><small>Data Science</small></div>
+          <span class="emb-x" aria-hidden="true">×</span>
+          <div class="emb cy"><span class="emb-tile"><span data-emblem="cyber"></span></span><small>Cybersecurity</small></div>
+        </div>
+        <h1 class="title ar" lang="ar">أسبوع الـ Capstone</h1>
+        <p class="subtitle">CAPSTONE WEEK <span class="yr">2026</span></p>
+      </div>
 
       <div class="card glass">
         <div id="loginGoogle">
@@ -77,8 +83,8 @@
       <div class="group req" id="gTrack">
         <div class="glabel">Track <span class="need">required</span><span class="ar" lang="ar">المسار</span></div>
         <div class="seg" id="segTrack">
-          <button data-v="ds" class="trk ds"><span>📊</span>Data Science<small>AI &amp; DS</small></button>
-          <button data-v="cyber" class="trk cy"><span>🛡️</span>CyS<small>Cybersecurity</small></button>
+          <button data-v="ds" class="trk ds"><span class="tm" data-brand="ds" data-title="Data Science"></span><b>Data Science</b><small>AI &amp; Data</small></button>
+          <button data-v="cyber" class="trk cy"><span class="tm" data-brand="cyber" data-title="Cybersecurity"></span><b>Cybersecurity</b><small>CyS</small></button>
         </div>
       </div>
 
@@ -111,22 +117,28 @@
     <!-- ============ HOME ============ -->
     <section class="screen-s" id="sHome" hidden>
       <div class="pass" id="pass">
-        <div class="pass-top">
-          <span>CODED · BOARDING PASS</span><span class="ar" lang="ar">بطاقة الصعود</span>
-        </div>
-        <div class="pass-body">
-          <canvas id="passAv" class="pixel" width="48" height="56"></canvas>
-          <div class="pass-info">
-            <div class="pass-name" id="passName" dir="auto">—</div>
-            <div class="pass-track" id="passTrack">—</div>
-            <div class="pass-grid">
-              <div><small>SEAT<span class="ar" lang="ar">المقعد</span></small><b id="passSeat">—</b></div>
-              <div><small>WEEK<span class="ar" lang="ar">الأسبوع</span></small><b id="passWeek">10/10</b></div>
-              <div><small>GATE<span class="ar" lang="ar">البوابة</span></small><b>DEMO</b></div>
+        <div class="pass-in">
+          <span class="pass-holo" aria-hidden="true"></span>
+          <span class="pass-wm" id="passMark" aria-hidden="true"></span>
+          <div class="pass-top">
+            <span class="pt-wm" data-brand="wordmark"></span>
+            <span class="pt-l">BOARDING PASS</span>
+            <span class="ar" lang="ar">بطاقة الصعود</span>
+          </div>
+          <div class="pass-body">
+            <div class="pass-av"><canvas id="passAv" class="pixel" width="48" height="56"></canvas></div>
+            <div class="pass-info">
+              <div class="pass-name" id="passName" dir="auto">--</div>
+              <div class="pass-track" id="passTrack">--</div>
             </div>
           </div>
+          <div class="pass-grid">
+            <div><small>SEAT<span class="ar" lang="ar">المقعد</span></small><b id="passSeat">--</b></div>
+            <div><small>WEEK<span class="ar" lang="ar">الأسبوع</span></small><b id="passWeek">10/10</b></div>
+            <div><small>GATE<span class="ar" lang="ar">البوابة</span></small><b>DEMO</b></div>
+          </div>
+          <div class="pass-foot"><span id="passCode" class="mono">CAPSTONE-2026</span><span class="barcode" aria-hidden="true"></span></div>
         </div>
-        <div class="pass-foot"><span id="passCode" class="mono">CAPSTONE-2026</span><span class="barcode" aria-hidden="true"></span></div>
       </div>
       <p class="saved">✓ Saved on this device · <span class="ar" lang="ar">محفوظ على هالجهاز</span> <span id="liveDot" class="live-dot"></span><span id="liveTxt" class="live-txt"></span></p>
       <button class="btn share" id="btnShare">📲 Share my card · <span class="ar" lang="ar">شاركوا بطاقتكم</span></button>
@@ -143,7 +155,7 @@
         <div class="chips" id="chips"></div>
         <form class="say" id="sayForm"><label class="sr" for="sayIn">Message · <span lang="ar">اكتبوا رسالة</span></label><input id="sayIn" maxlength="60" placeholder="Write a message…" autocomplete="off" dir="auto"><button class="btn primary" type="submit">Send <span class="ar" lang="ar">إرسال</span></button></form>
         <p class="offline-note" id="offNote" hidden>The big screen is offline. Messages stay here for now.<br><span class="ar" lang="ar">الشاشة مو متصلة، الرسائل تبقى هني للحين</span></p>
-        <button class="hype" id="btnHype"><span class="hl">🔥 HYPE THE LAB 🔥</span> <span class="ar" lang="ar">فرّحوا الـ Lab 🎆</span></button>
+        <button class="hype" id="btnHype"><span class="hl">🔥 HYPE THE LAB 🔥</span> <span class="ar" lang="ar">فرّحوا الـ Lab 🎆</span><i class="sweep" aria-hidden="true"></i></button>
       </div>
 
       <div class="card glass" id="cardWish">

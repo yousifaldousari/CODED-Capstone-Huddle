@@ -49,6 +49,12 @@
   function start(list, cb) {
     const r = layout(list || []); people = r.list; rowYs = r.rowY; T = 0; shot = null; onPhoto = cb || null; parts.length = 0; rockets.length = 0;
     people.forEach((p) => { p.look = PX.normalizeLook(p.look); p.delay = Math.random() * .8; p.anim = 0; });
+    cdAt = CD_AT; flashAt = -1;
+    const now = performance.now(), retake = now - lastStart < 90e3; lastStart = now;
+    const W = global.Wow;
+    if (!retake && W && typeof W.reveal === 'function') {
+      try { const r = W.reveal({ hold: 2.2 }); if (r && r.catch) r.catch(() => {}); cdAt = CD_AT + 3; } catch (e) { console.warn(e); }
+    }
   }
 
   function resize() {
@@ -88,28 +94,123 @@
     });
   }
 
-  function hud(countdown) {
+  // ------------------------------------------------------------ GLASS (drawn on the canvas, so it is in the photo too)
+  const BR = () => global.Brand;
+  const brandOk = (n, c) => { const B = BR(); if (!B) return false; const im = B.img(n, c || '#fff'); return im.complete && im.naturalWidth > 0; };
+  const markW = (n, h) => (BR() ? h * BR().ratio(n) : 0);
+  const easeOut = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+  let frostC = null, frostX = null;
+  // a small, smooth copy of the scene: drawn back inside a panel it looks like frosted glass (cheap: 128×72)
+  function updateFrost() {
+    if (!frostC) { frostC = document.createElement('canvas'); frostC.width = 128; frostC.height = 72; frostX = frostC.getContext('2d'); }
+    frostX.imageSmoothingEnabled = true; frostX.drawImage(buf, 0, 0, BW, BH, 0, 0, 128, 72);
+  }
+  function glass(X, Y, w, h, r, o) {
+    o = o || {}; const x = dctx, H = global.HuddleHUD;
+    x.save(); x.shadowColor = 'rgba(0,6,24,.6)'; x.shadowBlur = rem * 2.4; x.shadowOffsetY = rem * .8;
+    H.roundRect(x, X, Y, w, h, r); x.fillStyle = 'rgba(0,10,30,.55)'; x.fill(); x.restore();
+    x.save(); H.roundRect(x, X, Y, w, h, r); x.clip();
+    if (frostC) { x.imageSmoothingEnabled = true; x.drawImage(frostC, 0, 0, 128, 72, ox, oy, BW * scale, BH * scale); x.imageSmoothingEnabled = false; }
+    x.fillStyle = `rgba(8,20,50,${o.base == null ? .6 : o.base})`; x.fillRect(X, Y, w, h);
+    const g = x.createLinearGradient(X, Y, X + w * .55, Y + h * 1.4);
+    g.addColorStop(0, 'rgba(255,255,255,.13)'); g.addColorStop(.55, 'rgba(255,255,255,.035)'); g.addColorStop(1, 'rgba(255,255,255,.07)'); x.fillStyle = g; x.fillRect(X, Y, w, h);
+    const rg = x.createRadialGradient(X, Y, 0, X, Y, Math.max(w, h) * .8); rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(X, Y, w, h);
+    if (o.tint) { const tg = x.createRadialGradient(X + w / 2, Y + h * 1.1, 0, X + w / 2, Y + h * 1.1, w * .55); tg.addColorStop(0, o.tint); tg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = tg; x.fillRect(X, Y, w, h); }
+    const hl = x.createLinearGradient(X, 0, X + w, 0); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.5, 'rgba(255,255,255,.6)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = hl; x.fillRect(X + r * .6, Y + 1, w - r * 1.2, Math.max(1, rem * .09));
+    if (o.accent) { const ag = x.createLinearGradient(X, 0, X + w, 0); ag.addColorStop(0, '#C466EF'); ag.addColorStop(1, '#2D4BFD'); x.fillStyle = ag; x.fillRect(X, Y + h - rem * .24, w, rem * .24); }
+    x.restore();
+    x.save();
+    if (o.glow) { x.shadowColor = o.glow; x.shadowBlur = rem * 1.6; }
+    H.roundRect(x, X + .5, Y + .5, w - 1, h - 1, r); x.lineWidth = Math.max(1, rem * (o.glow ? .14 : .09)); x.strokeStyle = o.rim || 'rgba(216,236,255,.3)'; x.stroke();
+    x.restore();
+  }
+  const FONT_EN = (w, px) => `${w} ${px}px "CODED Type", "Plus Jakarta Sans", sans-serif`;
+  const FONT_AR = (w, px) => `${w} ${px}px "CODED Type", "Reem Kufi", "Tajawal", sans-serif`;
+
+  function banner(W) {
+    const x = dctx, fs = rem * 3.1;
+    const wm = brandOk('wordmark'), wmH = fs * 1.12, wmW = wm ? markW('wordmark', wmH) : 0;
+    let en = CFG.classOf ? CFG.classOf.en : 'Class of 2026'; const ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦';
+    if (wm) en = en.replace(/^\s*CODED\s+/i, ''); // the wordmark already says CODED
+    x.font = FONT_EN(800, fs); const wEn = x.measureText(en).width;
+    x.font = FONT_AR(700, fs); x.direction = 'rtl'; const wAr = x.measureText(ar).width * 1.04; x.direction = 'ltr';
+    const gap = fs * .75, sepW = fs * 1.1;
+    const cw = (wmW ? wmW + gap * 1.2 : 0) + wEn + sepW + wAr;
+    const bw = cw + fs * 1.7, bh = fs * 1.8, bx = W / 2 - bw / 2, by = rem * 1.5, mid = by + bh / 2;
+    glass(bx, by, bw, bh, bh * .3, { accent: true, base: .58, tint: 'rgba(196,102,239,.16)' });
+    let cx = bx + fs * .85; x.textBaseline = 'middle';
+    if (wmW) { BR().draw(x, 'wordmark', '#fff', cx, mid - fs * .02, wmH, 'left'); cx += wmW + gap * 1.2; }
+    const tg = x.createLinearGradient(0, mid - fs * .6, 0, mid + fs * .6); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#E9D2FA');
+    x.save(); x.shadowColor = 'rgba(196,102,239,.55)'; x.shadowBlur = rem * 1.4;
+    x.font = FONT_EN(800, fs); x.textAlign = 'left'; x.fillStyle = tg; x.fillText(en, cx, mid + fs * .04); cx += wEn;
+    x.fillStyle = '#62FFE5'; x.textAlign = 'center'; x.fillText('·', cx + sepW / 2, mid); cx += sepW;
+    x.fillStyle = '#fff'; x.font = FONT_AR(700, fs); x.direction = 'rtl'; x.textAlign = 'right'; x.fillText(ar, cx + wAr, mid + fs * .08);
+    x.restore(); x.direction = 'ltr';
+    // sub-line: the two course marks, Capstone Week and the date
+    let date = ''; try { date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuwait' }).format(new Date()); } catch (e) {}
+    const sf = rem * 1.25, mh = sf * 1.25, dsOk = brandOk('ds', '#D9A3F5'), cyOk = brandOk('cyber', '#8FA0FF');
+    const items = [
+      dsOk ? { m: 'ds', c: '#D9A3F5' } : null, { t: 'Data Science', c: '#fff' }, { t: '×', c: '#62FFE5', pad: true },
+      cyOk ? { m: 'cyber', c: '#8FA0FF' } : null, { t: 'Cybersecurity', c: '#fff' }, { t: '·', c: '#62FFE5', pad: true },
+      { t: 'Capstone Week', c: 'rgba(255,255,255,.85)' }, date ? { t: '·', c: '#62FFE5', pad: true } : null, date ? { t: date, c: 'rgba(255,255,255,.85)' } : null,
+    ].filter(Boolean);
+    x.font = FONT_EN(700, sf); const sp = sf * .45;
+    items.forEach((it) => { it.w = it.m ? markW(it.m, mh) : x.measureText(it.t).width; if (it.pad) it.w += sf * 1.1; });
+    const tw = items.reduce((a, it) => a + it.w, 0) + sp * (items.length - 1), ph = sf * 2.3, pw = tw + sf * 2.2, py = by + bh + rem * .9;
+    glass(W / 2 - pw / 2, py, pw, ph, ph / 2, { base: .55 });
+    let sx = W / 2 - tw / 2; const sy = py + ph / 2;
+    items.forEach((it) => {
+      if (it.m) BR().draw(x, it.m, it.c, sx, sy, mh, 'left');
+      else { x.fillStyle = it.c; x.textAlign = 'center'; x.fillText(it.t, sx + it.w / 2, sy + sf * .04); }
+      sx += it.w + sp;
+    });
+  }
+
+  function trackPill(gr) {
+    const x = dctx, tr = CFG.tracks[gr.track] || CFG.tracks.ds, cy = gr.track === 'cyber';
+    const gx = ox + gr.x * scale, gy = oy + (rowYs[0] - 24 - 7) * scale, fs = rem * 1.35, mh = fs * 1.35;
+    const name = cy ? 'Cybersecurity' : (tr.en || 'Data Science'), mOk = brandOk(cy ? 'cyber' : 'ds', tr.ink || '#fff');
+    x.font = FONT_EN(800, fs); const tw = x.measureText(name).width, mw = mOk ? markW(cy ? 'cyber' : 'ds', mh) : 0;
+    const gap = mw ? fs * .55 : 0, ph = fs * 2.2, pw = mw + gap + tw + fs * 1.8, px = gx - pw / 2, py = gy - ph / 2;
+    glass(px, py, pw, ph, ph / 2, { base: .62, rim: tr.color, glow: tr.color, tint: cy ? 'rgba(45,75,253,.28)' : 'rgba(196,102,239,.26)' });
+    let cx = px + fs * .9;
+    if (mw) { BR().draw(x, cy ? 'cyber' : 'ds', tr.ink || '#fff', cx, gy, mh, 'left'); cx += mw + gap; }
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(name, cx, gy + fs * .05);
+  }
+
+  function countdownCard(W, Hh, tcd) {
+    const x = dctx, n = 3 - Math.floor(tcd), frac = tcd - Math.floor(tcd);
+    const cw = rem * 27, ch = rem * 19, X = W / 2 - cw / 2, Y = Hh * .36 - rem * 9.5, cx = W / 2, cy = Y + ch * .43, R = rem * 5.6;
+    glass(X, Y, cw, ch, rem * 2.2, { base: .8, accent: true, tint: 'rgba(98,255,229,.12)' });
+    // the CODED dot mark, faint, behind the number
+    if (brandOk('mark')) { x.save(); x.globalAlpha = .07; BR().draw(x, 'mark', '#fff', cx, cy, ch * .5); x.restore(); }
+    // ring: one full turn per second
+    x.save(); x.lineWidth = rem * .42; x.lineCap = 'round';
+    x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.stroke();
+    const rg = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); rg.addColorStop(0, '#C466EF'); rg.addColorStop(1, '#2D4BFD');
+    x.strokeStyle = rg; x.shadowColor = 'rgba(98,255,229,.6)'; x.shadowBlur = rem; x.beginPath(); x.arc(cx, cy, R, -1.5708, -1.5708 + 6.2832 * Math.max(.02, frac)); x.stroke();
+    x.restore();
+    // the number pops in each second
+    const k = easeOut(frac / .3), s = 1 + .4 * (1 - k);
+    x.save(); x.translate(cx, cy); x.scale(s, s); x.globalAlpha = .35 + .65 * k;
+    x.shadowColor = 'rgba(98,255,229,.7)'; x.shadowBlur = rem * 1.6;
+    x.font = FONT_EN(800, rem * 7.6); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(n), 0, rem * .35);
+    x.restore();
+    // bilingual line, each part in its own direction
+    const sf = rem * 2.2, ly = Y + ch * .86, en = 'Smile!', ar = 'ابتسموا 📸', sep = '  ·  ';
+    x.font = FONT_EN(800, sf); const we = x.measureText(en).width, ws = x.measureText(sep).width;
+    x.font = FONT_AR(700, sf); x.direction = 'rtl'; const wa = x.measureText(ar).width; x.direction = 'ltr';
+    let lx = cx - (we + ws + wa) / 2; x.textBaseline = 'middle';
+    x.font = FONT_EN(800, sf); x.textAlign = 'left'; x.fillStyle = '#62FFE5'; x.fillText(en, lx, ly); lx += we;
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText(sep, lx, ly); lx += ws;
+    x.font = FONT_AR(700, sf); x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#62FFE5'; x.fillText(ar, lx + wa, ly + sf * .06); x.direction = 'ltr';
+  }
+
+  function hud(tcd) {
     const H = global.HuddleHUD, W = display.width, Hh = display.height;
     dctx.textAlign = 'center'; dctx.textBaseline = 'middle';
-    // banner
-    const en = '🎓 ' + (CFG.classOf ? CFG.classOf.en : 'Class of 2026'), ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦';
-    const fs = rem * 3.4;
-    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; const wEn = dctx.measureText(en).width;
-    dctx.font = `700 ${fs}px "CODED Type", "Reem Kufi", "Tajawal", sans-serif`; dctx.direction = 'rtl'; const wAr = dctx.measureText(ar).width * 1.06; dctx.direction = 'ltr';
-    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; const wDot = dctx.measureText('  ·  ').width;
-    const bw = wEn + wAr + wDot + fs * 1.6, bh = fs * 1.6, bx = W / 2 - bw / 2, by = rem * 1.6;
-    H.roundRect(dctx, bx, by, bw, bh, bh * .22);
-    const g = dctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#14243F'); g.addColorStop(1, '#00112F');
-    dctx.fillStyle = g; dctx.fill(); dctx.lineWidth = rem * .25;
-    const gb = dctx.createLinearGradient(bx, 0, bx + bw, 0); gb.addColorStop(0, '#C466EF'); gb.addColorStop(1, '#2D4BFD'); dctx.strokeStyle = gb; dctx.stroke();
-    let x = bx + fs * .8; dctx.textAlign = 'left'; dctx.fillStyle = '#fff';
-    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillText(en, x, by + bh / 2 + fs * .04); x += wEn;
-    dctx.fillStyle = '#62FFE5'; dctx.fillText('  ·  ', x, by + bh / 2); x += wDot;
-    dctx.fillStyle = '#fff'; dctx.direction = 'rtl'; dctx.textAlign = 'right'; dctx.font = `700 ${fs}px "CODED Type", "Reem Kufi", "Tajawal", sans-serif`; dctx.fillText(ar, x + wAr, by + bh / 2 + fs * .08); dctx.direction = 'ltr';
-    dctx.textAlign = 'center';
-    let date = ''; try { date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuwait' }).format(new Date()); } catch (e) {}
-    dctx.font = `700 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = 'rgba(255,255,255,.9)';
-    dctx.fillText(`CODED · Capstone Week · Data Science × Cybersecurity · ${date}`, W / 2, by + bh + rem * 1.4);
+    banner(W);
     const nfs = Math.max(11, rem * .95), sp = spacing * scale;
     // names under feet: a long name may borrow width from a short neighbour, never overlap it
     const byRow = {}, lab = (p) => (global.HuddleUtil ? global.HuddleUtil.firstName(p.name) : p.name) + (p.kudos ? ' ' + '★'.repeat(Math.min(3, p.kudos)) : '');
@@ -119,50 +220,42 @@
       if (Math.abs(p.x - p.tx) > 1) continue;
       H.tag(dctx, ox + p.x * scale, oy + (p.y + 2.4) * scale, nfs, lab(p), (CFG.tracks[p.track] || CFG.tracks.ds).color, p.track === 'staff' ? 29 * scale - 6 : p.maxW || sp - 4);
     }
-    // track labels
-    for (const gr of groups) {
-      const tr = CFG.tracks[gr.track] || CFG.tracks.ds, gx = ox + gr.x * scale, gy = oy + (rowYs[0] - 24 - 7) * scale;
-      const t = `${tr.en}`; dctx.font = `800 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
-      const w = dctx.measureText(t).width + rem * 2;
-      H.roundRect(dctx, gx - w / 2, gy - rem * 1.1, w, rem * 2.2, rem * 1.1); dctx.fillStyle = tr.color; dctx.fill();
-      dctx.fillStyle = '#fff'; dctx.fillText(t, gx, gy + rem * .05);
-    }
-    if (!people.length) { dctx.font = `700 ${rem * 2}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = '#fff'; dctx.fillText('Waiting for the cohort… بانتظار الدفعة', W / 2, Hh / 2); }
-    if (countdown) {
-      const cy = Hh * .36;
-      dctx.fillStyle = 'rgba(0,17,47,.82)'; H.roundRect(dctx, W / 2 - rem * 14, cy - rem * 9, rem * 28, rem * 17.5, rem * 2); dctx.fill();
-      dctx.strokeStyle = '#62FFE5'; dctx.lineWidth = rem * .2; dctx.stroke();
-      dctx.font = `${rem * 10}px "Press Start 2P", monospace`; dctx.fillStyle = '#fff';
-      dctx.fillText(countdown, W / 2, cy - rem * 1.2);
-      dctx.font = `800 ${rem * 2.4}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; dctx.fillStyle = '#62FFE5';
-      dctx.fillText('Smile! · ابتسموا 📸', W / 2, cy + rem * 6.2);
-    }
+    for (const gr of groups) trackPill(gr);
+    if (!people.length) { dctx.font = `700 ${rem * 2}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = '#fff'; dctx.textAlign = 'center'; dctx.fillText('Waiting for the cohort… بانتظار الدفعة', W / 2, Hh / 2); }
+    if (tcd >= 0 && tcd < 3) countdownCard(W, Hh, tcd);
   }
 
   const CD_AT = 4.5; // countdown starts (seconds after the finale begins)
+  let cdAt = CD_AT, lastStart = -1e9, flashAt = -1;
+  function salvo() { // the shutter: fireworks in both track colours
+    for (let i = 0; i < 8; i++) rockets.push({ x: 40 + i * (BW - 80) / 7 + rnd(-8, 8), y: 112, vy: rnd(-110, -80), fuse: rnd(.55, .9), c: i % 2 ? '#2D4BFD' : '#C466EF' });
+  }
   function render() {
     if (!display) return;
     resize();
     scene();
+    updateFrost();
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.imageSmoothingEnabled = false;
     dctx.fillStyle = '#00112F'; dctx.fillRect(0, 0, display.width, display.height);
     dctx.drawImage(buf, ox, oy, BW * scale, BH * scale);
-    const tcd = T - CD_AT;
-    const countdown = tcd >= 0 && tcd < 3 ? String(3 - Math.floor(tcd)) : '';
-    hud(countdown);
-    if (tcd >= 3 && !shot) {
-      shot = 'taking';
+    const tcd = T - cdAt;
+    hud(tcd);
+    // wait (at most 1.5 s) for the brand marks, so the photo always carries them
+    const marksReady = !BR() || (brandOk('wordmark') && brandOk('ds', '#D9A3F5') && brandOk('cyber', '#8FA0FF'));
+    if (tcd >= 3 && !shot && (marksReady || tcd >= 4.5)) {
+      shot = 'taking'; flashAt = T; salvo();
       try {
         display.toBlob((blob) => { shot = 'done'; if (blob && onPhoto) onPhoto(blob); }, 'image/png');
       } catch (e) { console.warn('photo failed', e); shot = 'done'; }
     }
-    if (tcd >= 3 && tcd < 3.7) { dctx.fillStyle = `rgba(255,255,255,${1 - (tcd - 3) / .7})`; dctx.fillRect(0, 0, display.width, display.height); }
+    // camera flash after the frame is copied (not in the photo)
+    if (flashAt >= 0 && T - flashAt < .85) { const k = (T - flashAt) / .85; dctx.fillStyle = `rgba(255,255,255,${Math.pow(1 - k, 2)})`; dctx.fillRect(0, 0, display.width, display.height); }
   }
 
   global.Finale = {
     init(canvas) { display = canvas; dctx = canvas.getContext('2d'); const c = document.createElement('canvas'); c.width = BW; c.height = BH; buf = c; b = c.getContext('2d'); b.imageSmoothingEnabled = false; },
     start, update, render,
     /** seconds left until the photo, or 0 after it */
-    get phase() { return T < CD_AT ? 'lineup' : T < CD_AT + 3 ? 'countdown' : 'photo'; },
+    get phase() { return T < cdAt ? 'lineup' : T < cdAt + 3 ? 'countdown' : 'photo'; },
   };
 })(window);

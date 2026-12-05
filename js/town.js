@@ -22,9 +22,30 @@
   const cars = [], parts = [], rockets = [], stars = [], windows = [], lamps = [];
   let falcon = null, nextFirework = 6, nextFalcon = 12, onTag = null, ghost = false, ghostSpr = null;
 
+  // ------------------------------------------------------------ TIME OF DAY (Kuwait time) — shared with the Lab windows
+  // ?sky=dawn|day|golden|dusk|night forces a phase (for testing)
+  const SKIES = {
+    night:  { top: [16, 24, 58], bot: [150, 78, 92], stars: 1, sil: '#161b3c', out: '#0a1020', moon: true },
+    dawn:   { top: [40, 52, 112], bot: [242, 158, 122], stars: .25, sil: '#272a50', out: '#26346a', moon: true },
+    day:    { top: [74, 140, 212], bot: [188, 222, 244], stars: 0, sil: '#4a5d8e', out: '#6a99cc', sun: [356, 34, '#fff4c2'] },
+    golden: { top: [64, 70, 146], bot: [252, 152, 96], stars: 0, sil: '#3a3462', out: '#5b5a98', sun: [356, 96, '#ffd27a'] },
+    dusk:   { top: [24, 30, 80], bot: [168, 88, 112], stars: .55, sil: '#1c1f47', out: '#19214e', moon: true },
+  };
+  const forced = new URLSearchParams(global.HUDDLE_QS || location.search).get('sky');
+  function phaseNow() {
+    if (forced && SKIES[forced]) return forced;
+    const d = new Date(Date.now() + 3 * 3600e3), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+    return m < 300 ? 'night' : m < 420 ? 'dawn' : m < 930 ? 'day' : m < 1050 ? 'golden' : m < 1140 ? 'dusk' : 'night';
+  }
+  global.HuddleSky = { get phase() { return phaseNow(); }, get sky() { return SKIES[phaseNow()]; }, SKIES };
+  let skyPhase = phaseNow();
+
   // ------------------------------------------------------------ STATIC ART
   function drawSky(x) {
-    const stops = [[0, [6, 9, 28]], [60, [16, 24, 58]], [120, [38, 34, 86]], [150, [88, 52, 98]], [178, [150, 78, 92]]];
+    const P = SKIES[skyPhase];
+    const mix = (a, z, t) => a.map((v, k) => Math.round(v + (z[k] - v) * t));
+    const stops = skyPhase === 'night' ? [[0, [6, 9, 28]], [60, [16, 24, 58]], [120, [38, 34, 86]], [150, [88, 52, 98]], [178, [150, 78, 92]]]
+      : [[0, mix(P.top, [0, 0, 0], .25)], [70, P.top], [130, mix(P.top, P.bot, .55)], [178, P.bot]];
     for (let y = 0; y < GROUND; y++) {
       let i = 0; while (i < stops.length - 2 && y > stops[i + 1][0]) i++;
       const [y0, c0] = stops[i], [y1, c1] = stops[i + 1];
@@ -33,12 +54,28 @@
       const col = c0.map((v, k) => Math.round(v + (c1[k] - v) * q));
       x.fillStyle = `rgb(${col})`; x.fillRect(0, y, LW, 1);
     }
-    // crescent moon
-    x.fillStyle = '#fff6d6'; circle(x, 356, 30, 9);
-    x.fillStyle = 'rgb(14,20,48)'; circle(x, 361, 27, 8);
-    for (let i = 0; i < 140; i++) stars.push({ x: Math.floor(R() * LW), y: Math.floor(R() * 120), p: R() * 6.28, s: R() < 0.12 ? 2 : 1 });
+    if (P.moon) { // crescent moon
+      x.fillStyle = '#fff6d6'; circle(x, 356, 30, 9);
+      x.fillStyle = `rgb(${stops[0][1].map((v, k) => Math.round(v + (stops[1][1][k] - v) * .5))})`; circle(x, 361, 27, 8);
+    } else if (P.sun) { // sun with a soft pixel halo
+      const [sx, sy, sc] = P.sun; x.fillStyle = 'rgba(255,244,200,.18)'; circle(x, sx, sy, 16); x.fillStyle = 'rgba(255,244,200,.3)'; circle(x, sx, sy, 12); x.fillStyle = sc; circle(x, sx, sy, 8);
+    }
+    if (!stars.length) for (let i = 0; i < 140; i++) stars.push({ x: Math.floor(R() * LW), y: Math.floor(R() * 120), p: R() * 6.28, s: R() < 0.12 ? 2 : 1 });
   }
   function circle(x, cx, cy, r) { for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy)); x.fillRect(cx - w, cy + yy, w * 2 + 1, 1); } }
+  // draw a CODED brand mark into the pixel world: rasterise small, then snap alpha to hard pixels
+  function pixelBrand(x, name, cx, cy, h, color) {
+    const B = global.Brand; if (!B) return false;
+    const im = B.img(name, '#ffffff'); if (!(im.complete && im.naturalWidth)) return false;
+    const w = Math.round(h * B.ratio(name)), hh = Math.round(h);
+    const [c, cx2] = mk(w, hh); cx2.imageSmoothingEnabled = true; cx2.drawImage(im, 0, 0, w, hh);
+    const d = cx2.getImageData(0, 0, w, hh), px = d.data;
+    x.fillStyle = color || '#ffffff';
+    const l = Math.round(cx - w / 2), t = Math.round(cy - hh / 2);
+    const cut = name === 'mark' ? 34 : 110; // the mark's dots are smaller than a pixel at this size: keep them
+    for (let yy = 0; yy < hh; yy++) for (let xx = 0; xx < w; xx++) if (px[(yy * w + xx) * 4 + 3] > cut) x.fillRect(l + xx, t + yy, 1, 1);
+    return true;
+  }
 
   function skyline(x) {
     // far city
@@ -97,7 +134,7 @@
     rect(x, '#0b1230', 196, 78, 88, 20); rect(x, '#62FFE5', 196, 78, 88, 1); rect(x, '#62FFE5', 196, 97, 88, 1);
     rect(x, '#62FFE5', 196, 78, 1, 20); rect(x, '#62FFE5', 283, 78, 1, 20);
     rect(x, '#33467a', 206, 98, 2, 2); rect(x, '#33467a', 272, 98, 2, 2);
-    PX.drawText(x, 'CODED', 240 - PX.textWidth('CODED', 3) / 2, 81, '#ffffff', 3);
+    if (!pixelBrand(x, 'wordmark', 240, 88, 17)) { PX.drawText(x, 'CODED', 240 - PX.textWidth('CODED', 3) / 2, 81, '#ffffff', 3); brandLater.push('sign'); }
     // Kuwait flag
     rect(x, '#9aa0b4', 300, 66, 1, 34);
     rect(x, '#007a3d', 301, 66, 14, 3); rect(x, '#ffffff', 301, 69, 14, 3); rect(x, '#ce1126', 301, 72, 14, 3);
@@ -153,9 +190,9 @@
     for (let y = 234; y < LH; y++) for (let xx = 0; xx < LW; xx++) { x.fillStyle = ((xx + y) % 2 === 0 && R() < .5) ? '#1d4a39' : (R() < .08 ? '#2b6b4c' : '#205040'); x.fillRect(xx, y, 1, 1); }
     rect(x, '#46425e', PLAZA.x0 - 6, 235, PLAZA.x1 - PLAZA.x0 + 12, LH - 235);
     for (let yy = 235; yy < LH; yy += 6) for (let xx = PLAZA.x0 - 6; xx < PLAZA.x1 + 6; xx += 6) { rect(x, '#3d3a54', xx, yy, 6, 1); rect(x, '#3d3a54', xx + ((yy / 6) % 2 ? 3 : 0), yy, 1, 6); }
-    // CODED mosaic in the plaza
-    rect(x, 'rgba(98,255,229,.18)', 220, 247, 40, 9);
-    PX.drawText(x, '<CODE/>', 240 - PX.textWidth('<CODE/>') / 2, 249, 'rgba(98,255,229,.55)', 1);
+    // CODED mosaic in the plaza: the CODED dot mark, set in light tiles
+    rect(x, 'rgba(98,255,229,.14)', 218, 245, 44, 13);
+    if (!pixelBrand(x, 'mark', 240, 251.5, 11, 'rgba(98,255,229,.7)')) { PX.drawText(x, '<CODE/>', 240 - PX.textWidth('<CODE/>') / 2, 249, 'rgba(98,255,229,.55)', 1); brandLater.push('plaza'); }
     // flowers & bushes on the grass edges
     for (let i = 0; i < 60; i++) { const fx = R() < .5 ? R() * 100 : 380 + R() * 100; rect(x, ['#ff77b9', '#ffcc49', '#ffffff', '#c466ef'][i % 4], Math.floor(fx), 236 + Math.floor(R() * 30), 1, 1); }
   }
@@ -171,6 +208,7 @@
   function bench(x, bx, by) { rect(x, '#6b4a2e', bx, by - 4, 14, 2); rect(x, '#5a3c24', bx, by - 7, 14, 2); rect(x, '#2a2d3e', bx + 1, by - 2, 1, 2); rect(x, '#2a2d3e', bx + 12, by - 2, 1, 2); }
   function bush(x, bx, by) { x.fillStyle = '#1f6b3e'; circle(x, bx, by, 4); x.fillStyle = '#2f8a4a'; circle(x, bx - 1, by - 1, 3); rect(x, '#3fae5c', bx - 2, by - 3, 2, 1); }
 
+  const brandLater = []; // signs drawn as text because the brand images were still loading
   function buildStatic() {
     [skyL] = mk(LW, LH); const sx = skyL.getContext('2d'); drawSky(sx);
     let sc; [sceneL, sc] = mk(LW, LH);
@@ -180,6 +218,20 @@
     [[16, 262], [64, 266], [418, 262], [466, 266], [100, 268], [382, 268]].forEach(([a, c]) => palm(sc, a, c));
     bench(sc, 122, 236); bench(sc, 344, 236);
     [[84, 244], [396, 244], [150, 186], [330, 186]].forEach(([a, c]) => bush(sc, a, c));
+    // swap the text signs for the real marks as soon as the vector images are ready
+    if (brandLater.length && global.Brand) global.Brand.ready.then(() => {
+      const x = sceneL.getContext('2d');
+      if (brandLater.includes('sign')) { rect(x, '#0b1230', 197, 79, 86, 18); pixelBrand(x, 'wordmark', 240, 88, 17); }
+      if (brandLater.includes('plaza')) { rect(x, '#46425e', 218, 245, 44, 13); rect(x, 'rgba(98,255,229,.14)', 218, 245, 44, 13); pixelBrand(x, 'mark', 240, 251.5, 11, 'rgba(98,255,229,.7)'); }
+      brandLater.length = 0;
+    });
+  }
+  // the sky follows Kuwait time: rebuild the sky layer when the phase changes
+  let skyCheck = 0;
+  function checkSky(dt) {
+    skyCheck -= dt; if (skyCheck > 0) return; skyCheck = 30;
+    const ph = phaseNow(); if (ph === skyPhase || !skyL) return;
+    skyPhase = ph; const sx = skyL.getContext('2d'); sx.clearRect(0, 0, LW, LH); drawSky(sx);
   }
 
   // ------------------------------------------------------------ ENTITIES
@@ -266,7 +318,8 @@
   function render() {
     b.globalCompositeOperation = 'source-over';
     b.drawImage(skyL, 0, 0);
-    for (const s of stars) { const a = .35 + .65 * Math.abs(Math.sin(T * 1.3 + s.p)); b.fillStyle = `rgba(255,255,255,${a})`; b.fillRect(s.x, s.y, s.s, s.s); }
+    const starK = SKIES[skyPhase].stars;
+    if (starK > 0) for (const s of stars) { const a = (.35 + .65 * Math.abs(Math.sin(T * 1.3 + s.p))) * starK; b.fillStyle = `rgba(255,255,255,${a})`; b.fillRect(s.x, s.y, s.s, s.s); }
     if (falcon) {
       const f = falcon, wing = Math.sin(T * 10) > 0 ? -1 : 1;
       rect(b, '#2a2030', Math.round(f.x), Math.round(f.y), 3, 2);
@@ -397,7 +450,7 @@
   }
 
   function update(dt) {
-    T += dt;
+    T += dt; checkSky(dt);
     for (const c of chars.values()) updateChar(c, dt);
     const stop = someoneCrossing();
     for (let i = cars.length - 1; i >= 0; i--) {

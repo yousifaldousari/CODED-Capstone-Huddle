@@ -60,12 +60,14 @@
 
   // ---- canvas images (cached by name + colour)
   const cache = new Map();
+  const norm = (c) => { c = String(c || '#ffffff').toLowerCase(); return /^#[0-9a-f]{3}$/.test(c) ? '#' + c.slice(1).split('').map((h) => h + h).join('') : c; };
   function img(name, color) {
-    const key = name + '|' + (color || '#fff');
+    color = norm(color);
+    const key = name + '|' + color;
     if (cache.has(key)) return cache.get(key);
     const im = new Image();
     im.decoding = 'async';
-    const s = svg(name, { fill: color || '#fff', title: false });
+    const s = svg(name, { fill: color, title: false });
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
     cache.set(key, im); return im;
   }

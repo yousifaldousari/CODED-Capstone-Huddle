@@ -26,8 +26,7 @@
 
   <!-- Top bar -->
   <header class="topbar glass">
-    <!-- Brand slot: put the official logo at assets/brand/coded-logo-white.svg and swap this for <img> (see README) -->
-    <div class="brand" aria-label="CODED"><span class="mono">&lt;/&gt;</span> CODED</div>
+    <div class="brand"><span class="wm" data-brand="wordmark"></span><i class="sep" aria-hidden="true"></i><span class="ev"><b>Capstone Week</b><span class="ar" lang="ar">أسبوع الـ Capstone</span></span></div>
     <div class="prompt mono"><span class="c-green">coded@campus</span>:<span class="c-blue">~/capstone</span>$ <span id="cmd">./huddle --live</span><span class="caret">█</span></div>
     <div class="scene-chip" id="sceneChip" title="S switch scene · L lock"><span class="nm">Street</span><span class="lock">🔒</span><i class="fill"><i id="sceneFill"></i></i></div>
     <div class="week">
@@ -35,8 +34,8 @@
       <div class="bar" id="weekBar"></div>
     </div>
     <div class="countdown" id="countdown" hidden>
-      <span class="lbl">DEMO DAY</span>
-      <b id="cdVal">--</b>
+      <span class="lbl" id="cdLbl">DEMO DAY</span>
+      <div class="cd-digits tnum" id="cdVal" aria-live="off"></div>
     </div>
     <div class="clock"><b id="clock">--:--</b><span id="dateAr" class="ar" lang="ar"></span></div>
     <button class="snd" id="sndBtn" title="M · sound on/off"><span id="sndIcon">🔈</span><span id="sndTxt">Click for sound</span></button>
@@ -63,7 +62,7 @@
 
   <!-- QR panel -->
   <aside class="panel glass qr-panel">
-    <div class="panel-title"><span class="mono">scan_to_enter.sh</span><span class="ar" lang="ar">امسح وادخل</span></div>
+    <div class="panel-title"><span class="pt-en">Scan to walk in</span><span class="ar" lang="ar">امسح وادخل</span></div>
     <div class="scan-head">Scan to walk in · <span class="ar" lang="ar">امسح وادخل</span></div>
     <div class="late">Late? · <span class="ar" lang="ar">متأخرين؟</span></div>
     <div class="qr-wrap"><canvas id="qr" width="300" height="300"></canvas><div class="qr-corner tl"></div><div class="qr-corner tr"></div><div class="qr-corner bl"></div><div class="qr-corner br"></div></div>
@@ -74,9 +73,9 @@
       <li><b>3</b><span>Pick your seat<span class="ar" lang="ar">اختيار المقعد</span></span></li>
     </ol>
     <div class="stats">
-      <div class="stat"><b id="stTotal">0</b><span>in the Lab<i class="ar" lang="ar">بالـ Lab</i></span></div>
-      <div class="stat ds"><b id="stDs">0</b><span>Data Science</span></div>
-      <div class="stat cy"><b id="stCy">0</b><span>CyS</span></div>
+      <div class="stat all"><span class="st-ic" data-brand="mark" data-title="In the Lab"></span><b id="stTotal" class="tnum">0</b><span class="st-l">in the Lab<i class="ar" lang="ar">بالـ Lab</i></span></div>
+      <div class="stat ds" title="Data Science"><span class="st-ic" data-emblem="ds"></span><b id="stDs" class="tnum">0</b></div>
+      <div class="stat cy" title="Cybersecurity"><span class="st-ic" data-emblem="cyber"></span><b id="stCy" class="tnum">0</b></div>
     </div>
     <div class="toasts-head">Latest · <span class="ar" lang="ar">آخر الأخبار</span></div>
     <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -89,14 +88,17 @@
     <div class="seats" id="seats"></div>
     <div class="stage" id="stageBottom" hidden>▲ SCREEN · <span class="ar" lang="ar">الشاشة</span> ▲</div>
     <div class="door-mark" id="doorMark" hidden>🚪 Door · <span class="ar" lang="ar">الباب</span></div>
-    <div class="legend"><span><i class="ds"></i>DS</span><span><i class="cy"></i>Cyber</span><span><i class="free"></i>Free · <span class="ar" lang="ar">متاح</span></span></div>
+    <div class="legend"><span class="lg-ds" title="Data Science"><span class="lg-ic" data-brand="ds"></span></span><span class="lg-cy" title="Cybersecurity"><span class="lg-ic" data-brand="cyber"></span></span><span><i class="free"></i>Free · <span class="ar" lang="ar">متاح</span></span></div>
   </aside>
 
   <!-- Ticker -->
-  <footer class="ticker"><div class="ticker-label mono">LIVE ●</div><div class="ticker-track"><div id="ticker" dir="ltr"></div></div></footer>
+  <footer class="ticker"><div class="ticker-label"><i class="live-dot" aria-hidden="true"></i>LIVE</div><div class="ticker-track"><div id="ticker" dir="ltr"></div></div><div class="credit"><span class="cr-mark" data-brand="mark" data-title="CODED"></span>Premium edition by CODED Professionals</div></footer>
+
+  <!-- Wow moments (js/wow.js): arrival card, CODED reveal, constellation, full house, final countdown -->
+  <div id="wow" class="wow" aria-live="polite"></div>
 
   <!-- Finale extras -->
-  <div class="photo-chip" id="photoChip" hidden>📸 Saved · <span class="ar" lang="ar">انحفظت الصورة</span> — coded-class-of-2026.png · <b>P</b> retake · <b>G</b> exit</div>
+  <div class="photo-chip" id="photoChip" hidden>📸 Saved · <span class="ar" lang="ar">انحفظت الصورة</span> · coded-class-of-2026.png · <b>P</b> retake · <b>G</b> exit</div>
   <div class="credits" id="credits" hidden><div class="credits-head">💌 Wall of Wishes · <span class="ar" lang="ar">رسائل الدفعة</span></div><div class="credits-roll"><div id="creditsList"></div></div></div>
 
   <!-- Admin (press A) -->

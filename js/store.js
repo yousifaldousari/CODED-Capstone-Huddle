@@ -107,7 +107,9 @@
       get user() { return user; },
       async signIn() {
         const p = new fb.auth.GoogleAuthProvider();
-        const d = (CFG.allowedDomains || [])[0];
+        // Google's hd hint can only name one domain: send it only when there is exactly one,
+        // so staff (joincoded.com) and trainees (coded.edu.kw) both see their accounts
+        const doms = CFG.allowedDomains || [], d = doms.length === 1 ? doms[0] : '';
         p.setCustomParameters(Object.assign({ prompt: 'select_account' }, d ? { hd: d } : {}));
         try { await auth.signInWithPopup(p); }
         catch (e) {
