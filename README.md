@@ -188,4 +188,4 @@ Text uses **CODED TYPE** (assets/fonts, Arabic + Latin, 5 weights). The pixel fo
 
 All the pixel art is drawn in code. The only image files are the CODED brand marks in `assets/brand/`.
 
-Made with ❤ for CODED. Premium edition by CODED Professionals. كفو عليكم، وبالتوفيق يا أبطال 🚀
+Made with ❤ for CODED. Premium edition by CODED Professionals. كفو عليكم، وبالتوفيق 🚀

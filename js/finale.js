@@ -152,7 +152,7 @@
     const sf = rem * 1.25, mh = sf * 1.25, dsOk = brandOk('ds', '#D9A3F5'), cyOk = brandOk('cyber', '#8FA0FF');
     const items = [
       dsOk ? { m: 'ds', c: '#D9A3F5' } : null, { t: 'Data Science', c: '#fff' }, { t: '×', c: '#62FFE5', pad: true },
-      cyOk ? { m: 'cyber', c: '#8FA0FF' } : null, { t: 'Cybersecurity', c: '#fff' }, { t: '·', c: '#62FFE5', pad: true },
+      cyOk ? { m: 'cyber', c: '#8FA0FF' } : null, { t: 'CyS', c: '#fff' }, { t: '·', c: '#62FFE5', pad: true },
       { t: 'Capstone Week', c: 'rgba(255,255,255,.85)' }, date ? { t: '·', c: '#62FFE5', pad: true } : null, date ? { t: date, c: 'rgba(255,255,255,.85)' } : null,
     ].filter(Boolean);
     x.font = FONT_EN(700, sf); const sp = sf * .45;
@@ -170,7 +170,7 @@
   function trackPill(gr) {
     const x = dctx, tr = CFG.tracks[gr.track] || CFG.tracks.ds, cy = gr.track === 'cyber';
     const gx = ox + gr.x * scale, gy = oy + (rowYs[0] - 24 - 7) * scale, fs = rem * 1.35, mh = fs * 1.35;
-    const name = cy ? 'Cybersecurity' : (tr.en || 'Data Science'), mOk = brandOk(cy ? 'cyber' : 'ds', tr.ink || '#fff');
+    const name = cy ? 'CyS' : (tr.en || 'Data Science'), mOk = brandOk(cy ? 'cyber' : 'ds', tr.ink || '#fff');
     x.font = FONT_EN(800, fs); const tw = x.measureText(name).width, mw = mOk ? markW(cy ? 'cyber' : 'ds', mh) : 0;
     const gap = mw ? fs * .55 : 0, ph = fs * 2.2, pw = mw + gap + tw + fs * 1.8, px = gx - pw / 2, py = gy - ph / 2;
     glass(px, py, pw, ph, ph / 2, { base: .62, rim: tr.color, glow: tr.color, tint: cy ? 'rgba(45,75,253,.28)' : 'rgba(196,102,239,.26)' });
