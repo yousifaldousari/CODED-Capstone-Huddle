@@ -26,12 +26,15 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 ## The class screen: the Lab, 24/7
 
 `index.html` opens with a short street "lobby" intro (14 s), then shows **the Lab** (the real room from above) and stays there all day, with the QR code on the side for anyone who still needs to join. New trainees walk in through the Lab door to their seat. Everything each trainee does is saved on their own device.
+**The Lab starts empty every morning.** A trainee appears only after they scan the QR (or open their boarding pass) that day: they walk in through the door to their seat. The Lab day starts at `dailyReloadAt` (04:00 Kuwait). Seats stay theirs. Add `?all` to the screen address to show everyone who ever joined.
+The pace is calm, like a library: slow walking, one karak trip now and then, the OG checks on one desk at a time.
 Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
 
 
 ## Sound and data flow
 
 - **Sound:** soft arcade sounds made in the browser (no audio files): a coin when someone joins, blips for seats, a pop for messages, a sparkle for kudos, quiet fireworks, a small fanfare for the finale, and a quiet chime now and then in the Lab. Browsers only allow sound after one click or key press, so click the **🔈 Click for sound** button in the top bar once after opening the screen. **M** turns sound on/off. Settings: `js/config.js → sound`. Trainees have a 🔊 button at the top of their page.
+- **Lab moments (from the course content):** now and then a short exchange plays out at the desks, one line at a time, for example: «الموديل مالي وصل 94% 🎯» → «مبروك! 👏» → «94%؟ أكيد فيه overfitting» → «أدري… اختبرته على الـ train data 😅» → «😂😂». Cyber trainees find a 🚩 flag and send it for the report, get root, or catch the attacker in Splunk. A small picture rises from the desk: a bar chart (DS), a flag, a root shell or a shield (Cyber). DS screens flicker purple, Cyber screens green. These moments only happen between trainees of the **same track and the same gender**. Edit the lines in `js/messages.js → scenes` and `solo`.
 - **Data flow in the Lab:** small glowing data pulses travel between the desks now and then. It is decoration only: no names, no text, and trainees do not send anything to each other.
 - **Thanks:** trainees can send a thank-you to the instructors (Dr. Ammar, Ghareeb Thiab, the OG); it shows on the screen.
 
@@ -110,7 +113,7 @@ The room is drawn as text in `js/config.js → classroom.map`, one string per ro
 | **K** | Karak break: everyone in the classroom walks to the coffee corner. |
 | **X** | Hide the last wish from the Wall of Wishes (moderation). |
 | **F** | Full screen |
-| **D** | Demo mode: 18 pretend students arrive, chat, send wishes and kudos. Press again to clear. Also `index.html?demo` (add `&n=40` for more people, `&fast` to seat them at once). |
+| **D** | Demo mode: the roster arrives one by one (every 7–13 s), sits down, and the Lab moments start. Press again to clear. Also `index.html?demo` (add `&n=40` for more people, `&fast` to seat them at once). |
 | **W** | Fireworks |
 | **M** | Sound on / off |
 | **H** | Hide or show the panels |

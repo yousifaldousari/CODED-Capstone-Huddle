@@ -200,8 +200,16 @@
     const desk = STAFF.filter((s) => !s.roam); // roamers (the OG) walk around instead of sitting
     return STAFF.map((s) => { if (s.roam || !spots.length) return null; const i = desk.indexOf(s); return pickAt(desk.length === 1 ? .5 : .15 + .7 * i / (desk.length - 1)); });
   })();
+  // Only people who opened their pass today (scanned the QR) are in the Lab. The Lab starts empty every
+  // morning and fills up as people walk in. ?all shows everyone who ever joined.
+  function inLab() {
+    if (params.has('all')) return room.participants;
+    const since = U.dayStart(), out = {};
+    for (const [uid, p] of Object.entries(room.participants || {})) if (p && (p.inAt || 0) >= since) out[uid] = p;
+    return out;
+  }
   function people() {
-    const out = Object.assign({}, room.participants, demo.people);
+    const out = Object.assign({}, inLab(), demo.people);
     const names = new Set(Object.values(out).map((p) => p && p.name));
     STAFF.forEach((s, i) => { if (!names.has(s.name)) out[s.id] = { name: s.name, track: 'staff', staff: true, roam: !!s.roam, of: s.of, role: s.role, look: s.look, staffSeat: staffSeats[i] }; });
     return out;
@@ -437,30 +445,29 @@
   }
   function toggleDemo() {
     demo.on = !demo.on; badge();
-    clearInterval(demo.timer); clearInterval(demo.shoutTimer);
+    clearTimeout(demo.timer); clearInterval(demo.shoutTimer);
     if (!demo.on) { demo.people = {}; render(); return; }
     nameBag.m = null; nameBag.f = null;
     const free = U.seatIds().filter((s) => !room.seats[s]).sort(() => Math.random() - .5);
     const total = +(params.get('n') || ((CFG.roster || []).length || 18));
     let n = 0;
     const add = () => {
-      if (n >= total || !free.length) return clearInterval(demo.timer);
+      if (!demo.on || n >= total || !free.length) return;
       const id = 'demo' + n; const p = demoPerson(n++);
-      demo.people[id] = p; render();
+      p.seat = free.pop(); demo.people[id] = p; render();   // scanned → walks in from the door to their seat
       onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j' });
-      const seat = free.pop();
-      setTimeout(() => { if (!demo.people[id]) return; p.seat = seat; render(); onEvent({ uid: id, type: 'seat', name: p.name, text: seat, id: id + 's' }); }, 3500);
+      demo.timer = setTimeout(add, (n < 3 ? 4 : 7 + Math.random() * 6) * 1000);
     };
     if (params.has('fast')) { while (n < total && free.length) { const id = 'demo' + n; const p = demoPerson(n++); p.seat = free.pop(); demo.people[id] = p; } render(); }
-    else demo.timer = setInterval(add, 2200);
+    else demo.timer = setTimeout(add, 1500);
     let k = 0;
     demo.shoutTimer = setInterval(() => {
       const ids = Object.keys(demo.people); if (!ids.length) return;
       const r = Math.random(), uid = pick(ids); k++;
-      if (r < .12) onEvent({ uid, type: 'wish', text: pick(DEMO_WISHES), id: 'dw' + k });
-      else if (r < .3 && STAFF.length) { const to = pick(STAFF).id; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
-      else onEvent({ uid, type: r < .36 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
-    }, 3200);
+      if (r < .15) onEvent({ uid, type: 'wish', text: pick(DEMO_WISHES), id: 'dw' + k });
+      else if (r < .4 && STAFF.length) { const to = pick(STAFF).id; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
+      else if (r < .6) onEvent({ uid, type: 'shout', text: pick(M.shouts), id: 'ds' + k });
+    }, 11000);
   }
   function badge() {
     const b = $('modeBadge');

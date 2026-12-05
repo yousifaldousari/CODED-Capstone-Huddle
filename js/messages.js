@@ -88,6 +88,40 @@ window.HUDDLE_MESSAGES = {
   blocklist: ['fuck', 'shit', 'bitch', 'كلب', 'حمار'],
 
   // The OG (staff with roam: true) walks desk to desk and checks in
+  // ---- Lab life: short, calm moments from the real course content (CODED App syllabus).
+  // Played on the Lab screen between trainees of the SAME track and the SAME gender only, one line at a time.
+  // Roles: 0 = the one who starts; 1, 2 = people next to them. [[1, 2], '…'] = both say it.
+  // fx: 'chart' (a little bar chart pops up), 'flag' (a CTF flag pops up), 'report' (a 📝 flies 0 → 2), 'shield', 'root'
+  scenes: {
+    ds: [
+      { fx: 'chart', label: '94%', lines: [[0, 'الموديل مالي وصل 94% 🎯'], [1, 'مبروك! 👏 كفو'], [2, '94%؟ 🤔 أكيد فيه overfitting'], [0, 'أدري… اختبرته على الـ train data 😅'], [[1, 2], '😂😂'], [0, 'خلاص، test set من جديد 🔁']] },
+      { fx: 'chart', label: '99%', lines: [[0, 'Accuracy = 99% 😎'], [1, 'Imbalanced data؟ شوف الـ F1 😏'], [0, '…F1 = 0.41 😶'], [1, 'SMOTE وتوكّل 😂'], [0, '😂 صج'] ] },
+      { fx: 'chart', label: 'RAG', lines: [[0, 'الـ RAG agent جاوب صح من أول مرة 🤖'], [1, 'إن شاء الله يسويها يوم العرض بعد 🤞'], [0, 'إن شاء الله 😂']] },
+      { fx: 'chart', label: 'YOLO', lines: [[0, 'YOLO لقى كل السيارات بالصورة 🚗🚗'], [1, 'حتى اللي بالبوستر؟ 😄'], [0, 'حتى القطو 🐈 😂']] },
+      { fx: 'chart', label: 'loss', lines: [[0, 'خلّصت fine-tuning لـ BERT 🧠'], [1, 'شلون الـ loss؟'], [0, 'نازل نازل 📉'], [1, '👌 حلو']] },
+      { fx: 'chart', label: 'GPU', lines: [[0, 'التدريب باقي له 3 ساعات ⏳'], [1, 'شغّله على GPU ⚡'], [0, 'هذا وهو على الـ GPU 😅'], [1, '😂😂']] },
+      { fx: 'chart', label: 'k=3', lines: [[0, 'الـ clusters طلعت 3 بالضبط 🎯'], [1, 'الـ Elbow method قالها 👍']] },
+      { fx: 'chart', label: 'p<.05', lines: [[0, 'p-value = 0.03 ✅'], [1, 'Significant! 📊 نكمل']] },
+      { fx: 'chart', label: 'R²', lines: [[0, 'R² = 0.87 للـ regression 📈'], [1, 'Feature engineering سوّت فرق 👌']] },
+    ],
+    cyber: [
+      { fx: 'flag', lines: [[0, '🚩 لقيت الـ flag!'], [1, 'كفو! 👏'], [2, 'أرسله لي نكتبه بالـ report 📝'], [0, 'أرسلته ✅ مع الـ screenshots']], report: [0, 2] },
+      { fx: 'flag', lines: [[0, '🚩 FLAG{c0d3d_2026}'], [1, 'أرسله لي نوثقه بالـ report 📝'], [0, 'أرسلته ✅']], report: [0, 1] },
+      { fx: 'root', lines: [[0, 'صرت root 😎 #'], [1, 'Linux PrivEsc؟ أي طريقة؟'], [0, 'SUID binary 😉'], [1, '🔥 نوثقها بالـ report']] },
+      { fx: 'shield', lines: [[0, 'Splunk طلّع الـ attacker IP 🔎'], [1, 'ممتاز، نسوي block 🛡️'], [0, 'وحطيت detection rule ✅']] },
+      { fx: 'shield', lines: [[0, 'هذا الإيميل phishing 🎣'], [1, 'شيّكت الـ headers؟'], [0, 'SPF fail ❌ أكيد phishing'], [1, 'نكتب الـ report 📝']] },
+      { fx: 'root', lines: [[0, 'nmap طلّع 3 ports مفتوحة 🔓'], [1, 'وحدة منها 8080 🤔'], [0, 'نبدأ enumeration 🕵️']] },
+      { fx: 'flag', lines: [[0, 'الـ hash طلع MD5 😅'], [1, 'انكسر بثانية 😂'], [0, '🚩 flag جاهز']] },
+      { fx: 'shield', lines: [[0, 'الـ malware يتصل على C2 📡'], [1, 'نعزل الجهاز فوراً 🛡️'], [0, 'تم ✅ الـ incident report جاهز']] },
+      { fx: 'shield', lines: [[0, 'Ghost in the Logs 👻 لقيته'], [1, 'MITRE T1059 ✅ حلو']] },
+    ],
+  },
+  // one person, working quietly (shown now and then, a few seconds)
+  solo: {
+    ds: ['df.dropna() 🧹', 'Train / Test split ✂️', 'الـ confusion matrix واضحة ✅', 'Hyperparameter tuning ⏳', 'Hugging Face 🤗 model loaded', 'جالس أنظّف الداتا 🧽', 'Cross-validation 5 folds 🔁', 'Time series forecast 📈', 'Prompt + RAG 🧩', 'pip install … ⏳'],
+    cyber: ['nmap -sV … ⏳', 'Wireshark مفتوح 🦈', 'جالس أكتب الـ report 📝', 'hashcat شغّال 🔐', 'Burp: intercept ✋', 'MITRE ATT&CK mapping 🗺️', 'Splunk query 🔎', 'Memory forensics 🧠', 'gobuster … ⏳', 'Active Directory enum 🏢'],
+  },
+
   og: {
     // {name} = the person's first name in Arabic
     any: ['شلون أموركم؟', 'إن شاء الله ما ناقصكم شي؟', 'قاصركم شي؟', 'شلون الأمور؟ عساها طيبة', 'يعطيكم العافية'],

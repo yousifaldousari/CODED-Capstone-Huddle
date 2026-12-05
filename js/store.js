@@ -56,8 +56,9 @@
       async signOut() { user = null; localStorage.removeItem(AUTH); emit('auth', null); },
       async saveProfile(p) {
         const st = read(); const prev = st.participants[user.uid] || {};
-        st.participants[user.uid] = Object.assign({}, prev, p, { joinedAt: prev.joinedAt || Date.now() });
-        const ev = prev.joinedAt ? null : { id: Date.now() + '', uid: user.uid, type: 'join', name: p.name, ts: Date.now() };
+        const fresh = !(prev.inAt >= global.HuddleUtil.dayStart());
+        st.participants[user.uid] = Object.assign({}, prev, p, { joinedAt: prev.joinedAt || Date.now(), inAt: Date.now() });
+        const ev = fresh ? { id: Date.now() + '', uid: user.uid, type: 'join', name: p.name, ts: Date.now() } : null;
         if (ev) st.events.push(ev);
         st.events = st.events.slice(-60); write(st, ev);
       },
@@ -118,9 +119,10 @@
       async saveProfile(p) {
         const ref = roomRef.child('participants/' + user.uid);
         const snap = await ref.once('value');
-        const isNew = !snap.exists();
-        await ref.update(Object.assign({}, p, isNew ? { joinedAt: fb.database.ServerValue.TIMESTAMP } : {}));
-        if (isNew) await roomRef.child('events').push({ uid: user.uid, type: 'join', name: p.name, text: '', ts: fb.database.ServerValue.TIMESTAMP });
+        const isNew = !snap.exists(), prev = snap.val() || {};
+        const fresh = !(prev.inAt >= global.HuddleUtil.dayStart());
+        await ref.update(Object.assign({}, p, { inAt: fb.database.ServerValue.TIMESTAMP }, isNew ? { joinedAt: fb.database.ServerValue.TIMESTAMP } : {}));
+        if (fresh) await roomRef.child('events').push({ uid: user.uid, type: 'join', name: p.name, text: '', ts: fb.database.ServerValue.TIMESTAMP });
       },
       async claimSeat(seat) {
         const r = await roomRef.child('seats/' + seat).transaction((cur) => (cur === null || cur === user.uid ? user.uid : undefined));
@@ -175,6 +177,14 @@
       n = String(n || '').trim();
       const r = (CFG.roster || []).concat(CFG.staff || []).find((x) => x.tag && (x.name === n || x.ar === n));
       return r ? r.tag : n.split(/\s+/)[0] || '';
+    },
+    // The Lab day starts at 04:00 Kuwait time (screen.dailyReloadAt). Who opened their pass since then is "in the Lab".
+    dayStart(now) {
+      const at = String((CFG.screen && CFG.screen.dailyReloadAt) || '04:00').split(':'), h = +at[0] || 0, m = +at[1] || 0;
+      const kw = 3 * 3600e3, t = (now || Date.now()) + kw, d = new Date(t);
+      let s = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m) - kw;
+      if (s > (now || Date.now())) s -= 864e5;
+      return s;
     },
     isArabic: (t) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(t || '')),
     // Today's Capstone Week theme (Asia/Kuwait). ?day=0..4 forces one for testing.

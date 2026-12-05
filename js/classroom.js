@@ -20,7 +20,7 @@
   const rowL = [];
   let scale = 4, ox = 0, oy = 0, dpr = 1, lastW = 0, lastH = 0, remPx = 16;
   let insets = { l: 0, t: 0, r: 0, b: 0 };
-  let T = 0, active = false, nextOuting = rnd(8, 16), pendingT = 0;
+  let T = 0, active = false, nextOuting = rnd(30, 50), pendingT = 0;
   const chars = new Map(), parts = [], steamSrc = [];
   let coffeeSpots = [], loungeSpots = [];
   const tx = (c) => c * TS + 8, ty = (r) => TOP + r * TS + 13; // feet of a standing person on tile (c, r)
@@ -385,7 +385,7 @@
       const seat = seatOf(p.seat);
       let ch = chars.get(id);
       if (!ch) {
-        ch = { id, name: p.name, track: p.track, roam: !!p.roam, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: rnd(36, 42) };
+        ch = { id, name: p.name, track: p.track, roam: !!p.roam, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: p.roam ? rnd(15, 17) : rnd(17, 21) };
         chars.set(id, ch);
         if (opts.arrive) { ch.state = 'pending'; }
         else if (seat) { place(ch, seat.c, seat.r); ch.state = 'seated'; }
@@ -417,11 +417,11 @@
       if (!near || !near.length) return;
       const [gc, gr] = near[near.length - 1];
       walkTo(ch, atTile(gc, gr), 'away'); ch.face = f.c > gc ? 'right' : f.c < gc ? 'left' : f.r > gr ? 'down' : 'up';
-      ch.timer = 5; ch.friend = friend.id;
+      ch.timer = rnd(9, 14); ch.friend = friend.id;
     } else {
       const spot = pick(coffeeSpots); if (!spot) return;
-      walkTo(ch, atTile(spot[0], spot[1]), 'away'); ch.face = 'up'; ch.timer = 5; ch.friend = null;
-      setTimeout(() => { if (ch.state === 'away') say(ch.id, pick(['☕', 'كرك ☕', 'Coffee? ☕', '☕☕']), 3); }, 400);
+      walkTo(ch, atTile(spot[0], spot[1]), 'away'); ch.face = 'up'; ch.timer = rnd(8, 13); ch.friend = null;
+      setTimeout(() => { if (ch.state === 'away') say(ch.id, pick(['☕', 'كرك ☕', 'كرك وأرجع للكود ☕']), 3); }, 6000);
     }
   }
   // ---- requests between people: a pixel data packet flies desk → desk (POST /invite, 200 OK …)
@@ -489,7 +489,7 @@
     if (ch.state === 'checkin') {
       const t = chars.get(ch.target);
       if (t && !ch.replied && ch.timer < 2.6) { ch.replied = true; say(t.id, pick(OG.replies), 3.2); }
-      if (ch.timer <= 0) { ch.state = 'idle'; ch.timer = rnd(1.5, 4); }
+      if (ch.timer <= 0) { ch.state = 'idle'; ch.timer = rnd(7, 13); }
       return;
     }
     if (ch.timer > 0) return;
@@ -521,14 +521,14 @@
           ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; }
           if (ch.state === 'checkin') {
             const t = chars.get(ch.target); ch.dir = ch.face || 'down';
-            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.4); if (global.SFX && active) global.SFX.play('tick'); ch.timer = 5.2; }
+            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.6); if (global.SFX && active) global.SFX.play('tick'); ch.timer = 6; }
             else { ch.state = 'idle'; ch.timer = .5; }
           }
         }
       } else {
         ch.x += dx / dist * step; ch.y += dy / dist * step;
         ch.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-        ch.anim += dt * 7;
+        ch.anim += dt * 4.2;
       }
       return;
     }
@@ -536,7 +536,105 @@
     if (ch.roam && (ch.state === 'idle' || ch.state === 'checkin')) { rounds(ch, dt); return; }
     if (ch.state === 'idle') {
       ch.timer -= dt;
-      if (ch.timer <= 0) { ch.timer = rnd(4, 9); const s = pick(loungeSpots); if (s) walkTo(ch, atTile(s[0], s[1]), 'idle'); }
+      if (ch.timer <= 0) { ch.timer = rnd(10, 18); const s = pick(loungeSpots); if (s) walkTo(ch, atTile(s[0], s[1]), 'idle'); }
+    }
+  }
+
+  // ------------------------------------------------------------ LAB LIFE
+  // Short moments from the course content (messages.js → scenes / solo). Only between people of the
+  // SAME track and the SAME gender, sitting closest to each other. One line on screen at a time.
+  const LIFE = global.HUDDLE_MESSAGES || {};
+  const pops = [];
+  let scene = null, nextScene = rnd(14, 20), nextSolo = rnd(8, 12);
+  const recent = [];
+  const trOf = (c) => (c.track === 'cyber' ? 'cyber' : 'ds');
+  const seatedTrainees = () => [...chars.values()].filter((c) => c.state === 'seated' && c.seat && !c.seat.staff && c.track !== 'staff');
+  const d2 = (a, z) => (a.seat.c - z.seat.c) ** 2 + (a.seat.r - z.seat.r) ** 2;
+  const roles = (sc) => Math.max(...sc.lines.map(([r]) => Math.max(...[].concat(r))));
+  function startScene() {
+    const sat = seatedTrainees().filter((c) => !c.bubble || c.bubble.until < T);
+    for (const a of sat.sort(() => Math.random() - .5)) {
+      const mates = sat.filter((c) => c !== a && trOf(c) === trOf(a) && genderOf(c) === genderOf(a)).sort((x, y) => d2(a, x) - d2(a, y));
+      const list = ((LIFE.scenes || {})[trOf(a)] || []).filter((sc) => roles(sc) <= mates.length);
+      if (!list.length) continue;
+      const fresh = list.filter((sc) => !recent.includes(sc)), sc = pick(fresh.length ? fresh : list);
+      recent.push(sc); if (recent.length > 5) recent.shift();
+      scene = { sc, cast: [a, ...mates.slice(0, roles(sc))].map((c) => c.id), i: 0, t: 0 };
+      return true;
+    }
+    return false;
+  }
+  function stepScene(dt) {
+    scene.t -= dt; if (scene.t > 0) return;
+    const sc = scene.sc, ln = sc.lines[scene.i];
+    if (!ln) { if (sc.report) packet(scene.cast[sc.report[0]], scene.cast[sc.report[1]], '📝 report', '#2D4BFD'); scene = null; nextScene = rnd(26, 45); return; }
+    const who = [].concat(ln[0]).map((k) => chars.get(scene.cast[k]));
+    if (who.some((c) => !c || c.state !== 'seated')) { scene = null; nextScene = rnd(10, 20); return; } // someone got up: let it go
+    const secs = Math.min(4.8, 2.6 + String(ln[1]).length * .05);
+    who.forEach((c) => say(c.id, ln[1], secs));
+    if (scene.i === 0 && sc.fx) { pops.push({ id: who[0].id, kind: sc.fx, label: sc.label || '', t0: T, until: T + 6 }); burst(...popAt(who[0]), 10, sc.fx === 'flag' ? '#F72961' : sc.fx === 'chart' ? '#C466EF' : '#31CC66'); }
+    if (global.SFX && active) global.SFX.play(scene.i === 0 ? (sc.fx === 'flag' ? 'coin' : sc.fx === 'chart' ? 'sparkle' : 'pop') : 'tick');
+    scene.i++; scene.t = secs + .45;
+  }
+  function popAt(ch) {
+    const s = ch.seat; if (!s) return [ch.x, ch.y - 26];
+    const dir = s.face === 'right' ? 1 : s.face === 'left' ? -1 : 0;
+    return [tx(s.c) + dir * 14, seatFeet(s) - 15];
+  }
+  // a little picture rises from the person's desk: a CTF flag, a bar chart, a root shell, a shield
+  function drawPops() {
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const p = pops[i], ch = chars.get(p.id);
+      if (!ch || p.until < T || ch.state !== 'seated') { pops.splice(i, 1); continue; }
+      const age = T - p.t0, k = Math.min(1, age * 2.5), [x0, y0] = popAt(ch), x = Math.round(x0), y = Math.round(y0 - k * 5 - Math.sin(age * 2) * .8);
+      b.globalAlpha = Math.min(1, (p.until - T) / .7, k);
+      if (p.kind === 'flag') {
+        rect(b, '#d8dce8', x - 3, y - 12, 1, 13); rect(b, '#9aa3bd', x - 4, y, 3, 1);
+        for (let r = 0; r < 5; r++) { const w = Math.round(Math.sin(age * 6 + r * .8)); rect(b, r % 2 ? '#d61f50' : '#F72961', x - 2, y - 12 + r, 7 + w, 1); }
+        rect(b, '#ffffff', x, y - 10, 1, 1);
+      } else if (p.kind === 'chart') {
+        const hs = [3, 5, 4, 9]; rect(b, '#0b1230', x - 6, y - 11, 13, 12);
+        hs.forEach((h, j) => { const hh = Math.max(1, Math.round(h * Math.min(1, age * 1.5 - j * .15))); rect(b, j === 3 ? '#e6b3ff' : '#C466EF', x - 5 + j * 3, y - hh, 2, hh); });
+        rect(b, '#ffffff', x - 6, y, 13, 1);
+      } else if (p.kind === 'root') {
+        rect(b, '#0b1230', x - 6, y - 9, 13, 10); rect(b, '#1b2a50', x - 6, y - 9, 13, 1);
+        rect(b, '#31CC66', x - 4, y - 6, 3, 1); rect(b, '#31CC66', x - 4, y - 4, 6, 1); if (Math.sin(T * 8) > 0) rect(b, '#31CC66', x - 4, y - 2, 2, 1);
+      } else {
+        rect(b, '#2D4BFD', x - 4, y - 10, 9, 6); rect(b, '#2D4BFD', x - 3, y - 4, 7, 2); rect(b, '#2D4BFD', x - 2, y - 2, 5, 1); rect(b, '#2D4BFD', x - 1, y - 1, 3, 1);
+        rect(b, '#ffffff', x - 2, y - 7, 1, 1); rect(b, '#ffffff', x - 1, y - 6, 1, 1); rect(b, '#ffffff', x, y - 7, 1, 1); rect(b, '#ffffff', x + 1, y - 8, 1, 1); rect(b, '#ffffff', x + 2, y - 9, 1, 1);
+      }
+      b.globalAlpha = 1;
+    }
+  }
+  // the screen edge each trainee looks at: DS screens flicker in purple charts, Cyber screens in green terminal
+  function drawScreens() {
+    for (const ch of chars.values()) {
+      const s = ch.seat; if (ch.state !== 'seated' || !s || s.staff || (s.face !== 'left' && s.face !== 'right')) continue;
+      const lx = s.face === 'right' ? (s.c + 1) * TS + 9 : (s.c - 1) * TS + 6, y0 = TOP + s.r * TS + 4, cy = trOf(ch) === 'cyber';
+      for (let k = 0; k < 7; k++) {
+        const on = ((k * 3 + Math.floor(T * (cy ? 4 : 1.5) + ch.phase * 3)) % 5) !== 0;
+        b.fillStyle = cy ? (on ? '#31CC66' : '#0f3a22') : on ? (k % 2 ? '#C466EF' : '#e6b3ff') : '#3a1d4a';
+        b.fillRect(lx, y0 + k, 1, 1);
+      }
+    }
+  }
+  function life(dt) {
+    if (!active) return;
+    if (scene) stepScene(dt);
+    else if ((nextScene -= dt) <= 0) { if (!startScene()) nextScene = rnd(6, 10); }
+    if ((nextSolo -= dt) <= 0) {
+      nextSolo = rnd(13, 22);
+      const busy = new Set(scene ? scene.cast : []), sat = seatedTrainees().filter((c) => !busy.has(c.id) && (!c.bubble || c.bubble.until < T));
+      const c = sat.length ? pick(sat) : null, list = c && ((LIFE.solo || {})[trOf(c)] || []);
+      if (c && list.length) say(c.id, pick(list), 3.4);
+    }
+  }
+  function popLabels(H) {
+    const fs = Math.max(11, remPx * .9);
+    for (const p of pops) {
+      if (!p.label) continue; const ch = chars.get(p.id); if (!ch) continue;
+      const [x, y] = popAt(ch), k = Math.min(1, (T - p.t0) * 2.5);
+      H.tag(dctx, ox + x * scale, oy + (y - 5 * k - 15) * scale, fs, p.label, '#C466EF', scale * 40);
     }
   }
 
@@ -568,7 +666,7 @@
     if (!seated) { PX.drawChar(b, ch.look, ch.dir, ch.state === 'walk' ? [0, 1, 0, 2][Math.floor(ch.anim) % 4] : 0, ch.x, ch.y, 1); return; }
     const s = ch.seat, talking = ch.bubble && ch.bubble.until > T;
     if (s.staff) { drawStaff(ch, s, talking); return; }
-    const bob = Math.sin(T * 9 + ch.phase) > .8 ? -1 : 0; // typing
+    const bob = Math.sin(T * 5 + ch.phase) > .85 ? -1 : 0; // typing, calmly
     const face = talking ? 'down' : s.face;
     const fx = tx(s.c), fy = seatFeet(s) + (talking ? 0 : bob);
     PX.drawChar(b, ch.look, face, 0, fx, fy, 1);
@@ -644,6 +742,7 @@
     for (const ch of chars.values()) if (ch.glow > 0 && ch.state !== 'pending' && global.HuddleGlow) global.HuddleGlow(b, ch.x, ch.y - 10, 16, '98,255,229', Math.min(.35, ch.glow / 20));
     for (const p of parts) { b.globalAlpha = Math.max(0, p.life / p.max); b.fillStyle = p.c; b.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+    drawScreens(); drawPops();
     drawPackets();
 
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.imageSmoothingEnabled = false;
@@ -678,7 +777,7 @@
   }
   function hud() {
     const H = global.HuddleHUD; if (!H) return;
-    try { hudInner(H); } finally { packetLabels(H); }
+    try { hudInner(H); } finally { packetLabels(H); popLabels(H); }
   }
   function hudInner(H) {
     drawScreenContent(H);
@@ -745,29 +844,30 @@
     // ambient "current": small data pulses flowing between desks now and then (pure decoration)
     flowT -= dt;
     if (active && flowT <= 0) {
-      flowT = rnd(1.1, 2.4);
+      flowT = rnd(3.5, 6.5);
       // pulses only flow girl ↔ girl or man ↔ man, never between a man and a woman; trainees only
       const sat = [...chars.values()].filter((c) => c.state === 'seated' && c.seat && !c.seat.staff && c.track !== 'staff');
       const a = sat.length ? pick(sat) : null, same = a ? sat.filter((c) => c !== a && genderOf(c) === genderOf(a)) : [];
-      if (a && same.length && packets.length < 3) { const z = pick(same); const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 1.9; }
+      if (a && same.length && packets.filter((q) => !q.label).length < 2) { const z = pick(same); const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 2.8; }
     }
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i]; p.t += dt;
       if (p.t >= p.dur) { const z = chars.get(p.z); if (z && p.label) { const [zx, zy] = chest(z); burst(zx, zy, 16, p.color); z.glow = 4; } packets.splice(i, 1); if (p.cb) try { p.cb(); } catch (e) { console.error(e); } }
     }
     for (const ch of chars.values()) updateChar(ch, dt);
+    life(dt);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
     // newcomers walk in through the door while the classroom is on screen
     if (active) {
       pendingT -= dt;
-      if (pendingT <= 0) { for (const ch of chars.values()) if (ch.state === 'pending') { enter(ch); pendingT = .5; break; } }
+      if (pendingT <= 0) { for (const ch of chars.values()) if (ch.state === 'pending') { enter(ch); pendingT = 2.5; break; } }
     }
     // now and then someone gets up for karak; instructors visit the pods
     nextOuting -= dt;
     if (nextOuting <= 0) {
-      nextOuting = rnd(20, 40);
-      const seated = [...chars.values()].filter((c) => c.state === 'seated');
-      const n = Math.min(seated.length, 1 + Math.floor(Math.random() * 3));
+      nextOuting = rnd(35, 70);
+      const seated = [...chars.values()].filter((c) => c.state === 'seated' && !(scene && scene.cast.includes(c.id)));
+      const n = Math.min(seated.length, 1);
       for (let i = 0; i < n; i++) {
         const ch = seated.splice(Math.floor(Math.random() * seated.length), 1)[0];
         const studs = seated.filter((c) => c.track !== 'staff');
@@ -796,6 +896,9 @@
     setInsets(o) { insets = Object.assign({ l: 0, t: 0, r: 0, b: 0 }, o); if (display) resize(); },
     /** Send 1–3 people (or everyone with all=true) to the coffee corner */
     coffeeBreak(all) { const s = [...chars.values()].filter((c) => c.state === 'seated'); (all ? s : s.slice(0, 3)).forEach((c, i) => setTimeout(() => outing(c, 'coffee'), i * 250)); },
+    /** Start a Lab moment now (key L-less helper for testing) */
+    nextMoment() { nextScene = 0; },
+    get scene() { return scene && { lines: scene.sc.lines.length, i: scene.i, fx: scene.sc.fx, cast: scene.cast.slice() }; },
     get pending() { let n = 0; for (const c of chars.values()) if (c.state === 'pending') n++; return n; },
   };
 })(window);
