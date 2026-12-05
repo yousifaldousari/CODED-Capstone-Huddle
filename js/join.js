@@ -274,8 +274,53 @@
     const cv = document.createElement('canvas'); cv.width = 16; cv.height = h || 14; cv.className = 'pixel';
     const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(PX.sprite(PX.normalizeLook(look), 'down', 0), 0, 0); return cv;
   }
+  // Seat map shaped like the room: pods where they really are (back row first), desk in the middle
+  function seatButton(s) {
+    const id = s.id, owner = room.seats[id];
+    const b = document.createElement('button'); b.className = 's'; b.textContent = id; b.setAttribute('aria-label', 'Seat ' + id);
+    const mine = user && owner === user.uid, taken = owner && !mine;
+    if (taken) {
+      b.classList.add('taken'); b.disabled = true;
+      const p = room.participants[owner];
+      if (p && p.look) { b.textContent = ''; b.appendChild(bustCanvas(p.look)); b.title = p.name; b.setAttribute('aria-label', 'Seat ' + id + ' taken'); }
+    }
+    if (mine) b.classList.add('mine');
+    if (sel === id) b.classList.add('sel');
+    b.onclick = () => { if (taken) return; sel = id; $('seatPick').innerHTML = `Seat <b class="mono">${esc(id)}</b> · <span class="ar" lang="ar">مقعد <bdi>${esc(id)}</bdi></span>`; $('btnConfirm').disabled = false; renderSeats(); if (navigator.vibrate) navigator.vibrate(15); };
+    return b;
+  }
+  function renderPods() {
+    const g = $('seatGrid'); g.className = 'seats podmap'; g.style.gridTemplateColumns = ''; g.innerHTML = '';
+    const rowsOf = {}; LAY.pods.forEach((p) => { (rowsOf[p.r0] = rowsOf[p.r0] || []).push(p); });
+    let keys = Object.keys(rowsOf).map(Number).sort((a, z) => a - z); if (LAY.front !== 'bottom') keys = keys.reverse().reverse(); // rows as in the room, top to bottom
+    keys.forEach((k) => {
+      const line = document.createElement('div'); line.className = 'pod-row';
+      rowsOf[k].sort((a, z) => a.c0 - z.c0).forEach((p) => {
+        const pod = document.createElement('div'); pod.className = 'pod';
+        const isDeskCol = (c) => p.cells.some(([x]) => x === c) && !p.seats.some((st) => st.c === c);
+        const isDeskRow = (r) => p.cells.some(([, y]) => y === r) && !p.seats.some((st) => st.r === r);
+        const cs = []; for (let c = p.c0; c <= p.c1; c++) cs.push(c); const rs = []; for (let r = p.r0; r <= p.r1; r++) rs.push(r);
+        // the desk tiles between the chairs collapse into one narrow strip
+        const colKeys = [], colOf = {}; cs.forEach((c) => { const key = isDeskCol(c) ? 'desk' : 'c' + c; if (!colKeys.includes(key)) colKeys.push(key); colOf[c] = colKeys.indexOf(key) + 1; });
+        const rowKeys = [], rowOf = {}; rs.forEach((r) => { const key = isDeskRow(r) ? 'desk' : 'r' + r; if (!rowKeys.includes(key)) rowKeys.push(key); rowOf[r] = rowKeys.indexOf(key) + 1; });
+        pod.style.gridTemplateColumns = colKeys.map((k2) => (k2 === 'desk' ? '22px' : '1fr')).join(' ');
+        pod.style.gridTemplateRows = rowKeys.map((k2) => (k2 === 'desk' ? '14px' : '44px')).join(' ');
+        const dc = p.cells.map(([x]) => colOf[x]), dr = p.cells.map(([, y]) => rowOf[y]);
+        const desk = document.createElement('div'); desk.className = 'pdesk';
+        desk.style.gridColumn = Math.min(...dc) + ' / ' + (Math.max(...dc) + 1); desk.style.gridRow = Math.min(...dr) + ' / ' + (Math.max(...dr) + 1);
+        pod.appendChild(desk);
+        p.seats.forEach((st) => { const b = seatButton(st); b.style.gridColumn = colOf[st.c]; b.style.gridRow = rowOf[st.r]; pod.appendChild(b); });
+        line.appendChild(pod);
+      });
+      g.appendChild(line);
+    });
+    if (LAY.grid.some((row) => row.includes('T'))) { const t = document.createElement('div'); t.className = 'pod-front'; t.innerHTML = 'Instructors · <span class="ar" lang="ar">المدربين</span>'; LAY.front === 'bottom' ? g.appendChild(t) : g.prepend(t); }
+  }
   function renderSeats() {
+    const podded = LAY.pods && LAY.pods.length && LAY.seats.every((st) => LAY.pods.some((p) => p.seats.includes(st)));
+    if (podded) { renderPods(); seatFooter(); return; }
     const g = $('seatGrid'), first = LAY.chart[0];
+    g.className = 'seats';
     g.style.gridTemplateColumns = '14px ' + (first ? first.cells.map((c) => (c === null ? '8px' : 'minmax(31px, 1fr)')).join(' ') : '');
     g.innerHTML = '';
     LAY.chart.forEach((row) => {
@@ -297,6 +342,9 @@
         g.appendChild(b);
       });
     });
+    seatFooter();
+  }
+  function seatFooter() {
     const top = LAY.front !== 'bottom';
     $('pStageTop').hidden = !top; $('pStageBottom').hidden = top;
     $('pDoor').hidden = !LAY.doorSide; $('pDoor').className = 'door-mark ' + (LAY.doorSide || '').replace('-', ' ');

@@ -240,3 +240,13 @@ pre.req:empty { display: none; }
 .sheet-btns .c200 { background: #31CC66; } .sheet-btns .c202 { background: #FAAC37; } .sheet-btns .c429 { background: rgba(247,41,97,.18); color: #fff; border: 1px solid #F72961; }
 .top-r { display: flex; align-items: center; gap: 8px; }
 .snd-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: #fff; font-size: 16px; cursor: pointer; }
+
+/* seat map shaped like the Lab: pods in their rows, desk strip between the chairs */
+.podmap { display: grid; gap: 14px; padding: 4px 0; }
+.pod-row { display: flex; justify-content: center; gap: 10px; }
+.pod { display: grid; gap: 5px; flex: 0 1 108px; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+.pod .s { width: 100%; min-width: 0; aspect-ratio: auto; height: 44px; }
+.pdesk { border-radius: 6px; background: linear-gradient(180deg, #e6e9f2, #c9cfdf); box-shadow: inset 0 0 0 1px #9aa3bd; position: relative; }
+.pdesk::after { content: ''; position: absolute; left: 50%; top: 10%; bottom: 10%; width: 2px; transform: translateX(-50%); background: #62FFE5; opacity: .6; border-radius: 1px; }
+.pod-front { margin: 6px auto 0; width: 70%; text-align: center; font: 700 11px var(--sans); color: #d9c4a6; padding: 6px; border-radius: 8px; background: linear-gradient(180deg, #7a5a3a, #5e4228); }
+.pod-front .ar { font-size: 12px; }

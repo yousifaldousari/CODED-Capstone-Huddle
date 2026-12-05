@@ -187,6 +187,11 @@
     const spots = [];
     for (let r = 0; r < LAY.rows; r++) for (let c = 0; c < LAY.cols; c++) {
       if (LAY.at(c, r) !== 'T') continue;
+      const vertical = LAY.at(c, r - 1) === 'T' || LAY.at(c, r + 1) === 'T';
+      if (!vertical) { // a long horizontal desk at the front: instructors sit on the screen side, facing the class
+        if (LAY.walkable(c, r + 1) && LAY.at(c, r + 1) !== 'h' && LAY.at(c, r + 1) !== 'T') spots.push({ id: 'desk-' + c + '-' + r, c, r: r + 1, face: 'up', n: 1, row: 'T', staff: true });
+        continue;
+      }
       const roomRight = c < LAY.cols / 2, back = roomRight ? c - 1 : c + 1, front = roomRight ? c + 1 : c - 1;
       if (LAY.walkable(back, r) && LAY.at(back, r) !== 'h') spots.push({ id: 'desk-' + r, c: back, r, face: roomRight ? 'right' : 'left', n: 1, row: 'T', staff: true });
       else if (LAY.walkable(front, r) && LAY.at(front, r) !== 'h') spots.push({ id: 'desk-' + r, c: front, r, face: roomRight ? 'left' : 'right', n: 1, row: 'T', staff: true });

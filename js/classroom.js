@@ -81,7 +81,7 @@
     const qs = []; for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (L.at(c, r) === 'Q') qs.push([c, r]);
     if (!qs.length) return;
     const c0 = Math.min(...qs.map((q) => q[0])), r0 = Math.min(...qs.map((q) => q[1]));
-    const span = Math.max(...qs.map((q) => q[0] - c0), ...qs.map((q) => q[1] - r0)) + 1; // tiles the curve eats into the room
+    const span = (CFG.classroom && CFG.classroom.curve) || Math.max(...qs.map((q) => q[0] - c0), ...qs.map((q) => q[1] - r0)) + 1; // tiles the curve eats into the room
     const gx = c0 * TS - 9, gy = TOP + r0 * TS - 6;          // outer edge of the side glass / bottom of the back windows
     const R = span * TS + 6, cx = gx + R + 6, cy = gy + R + 6;  // glass band from radius R (room side) to R + 6 (outside)
     for (let yy = gy - 2; yy <= cy; yy++) for (let xx = gx - 2; xx <= cx; xx++) {
@@ -193,6 +193,24 @@
   // ---- props that stand on a tile (go into per-row layers so people overlap them correctly)
   function propDesk(x, c, r, oyR) {
     const px = c * TS, py = TOP + r * TS - oyR;
+    const seatL = L.at(c - 1, r) === 'h', seatR = L.at(c + 1, r) === 'h';
+    if ((seatL || seatR) && L.at(c, r - 1) !== 'h' && L.at(c, r + 1) !== 'h') {
+      // vertical pod: one long desk, a chair on each long side; each person gets a monitor facing them
+      const up = L.at(c, r - 1) === 'D', dn = L.at(c, r + 1) === 'D', lf = L.at(c - 1, r) === 'D', rt = L.at(c + 1, r) === 'D';
+      const y0 = up ? py : py + 1, y1 = dn ? py + TS : py + 13;
+      rect(x, '#e6e9f2', px, y0, TS, y1 - y0);
+      if (!up) rect(x, '#c9cfdf', px, y0, TS, 1);
+      if (!dn) { rect(x, '#9aa3bd', px, py + 13, TS, 2); rect(x, '#6f7896', px, py + 15, TS, 1); }
+      if (!lf) rect(x, '#9aa3bd', px, y0, 1, y1 - y0 + (dn ? 0 : 2));
+      if (!rt) rect(x, '#6f7896', px + TS - 1, y0, 1, y1 - y0 + (dn ? 0 : 2));
+      if (lf && !rt) rect(x, '#c9cfdf', px, y0, 1, y1 - y0); // seam between the two desks
+      // monitor seen from above: thin screen standing near the far edge, lit side towards its person
+      const mx = seatL ? px + 9 : px + 4, lit = seatL ? mx : mx + 2;
+      rect(x, '#0b1230', mx, py + 3, 3, 9); rect(x, '#62FFE5', lit, py + 4, 1, 7);
+      rect(x, '#9aa3bd', seatL ? mx - 3 : mx + 3, py + 6, 3, 3); // keyboard
+      if (R() < .3) { rect(x, '#e9e2d0', seatL ? px + 2 : px + 12, py + 2, 2, 3); rect(x, '#7a4a3e', seatL ? px + 2 : px + 12, py + 2, 2, 1); } // karak cup
+      return;
+    }
     const seatBelow = L.at(c, r + 1) === 'h', seatAbove = L.at(c, r - 1) === 'h';
     const left = L.at(c - 1, r) !== 'D', right = L.at(c + 1, r) !== 'D';
     const top = seatAbove && !seatBelow ? py - 3 : py + 1;
@@ -218,6 +236,13 @@
     const px = c * TS, py = TOP + r * TS - oyR, s = L.byTile[c + ',' + r];
     const face = s ? s.face : 'up';
     col = col || '#3d4878';
+    if (face === 'left' || face === 'right') { // seen from above, side-on: seat + backrest on the far side
+      const back = face === 'right' ? px + 2 : px + TS - 5;
+      rect(x, '#1a1f38', px + 4, py + 13, 8, 2);
+      rect(x, PX.shade(col, -.25), px + 3, py + 6, 10, 7);
+      rect(x, col, back, py + 2, 3, 12); rect(x, PX.shade(col, .2), back, py + 2, 3, 1);
+      return;
+    }
     if (face === 'up') { rect(x, '#1a1f38', px + 4, py + 14, 8, 2); rect(x, col, px + 3, py + 6, 10, 7); rect(x, PX.shade(col, -.3), px + 3, py + 12, 10, 1); rect(x, PX.shade(col, .2), px + 3, py + 6, 10, 1); }
     else { rect(x, col, px + 3, py + 1, 10, 6); rect(x, PX.shade(col, -.25), px + 3, py + 7, 10, 5); rect(x, '#1a1f38', px + 4, py + 12, 8, 2); }
   }
@@ -553,20 +578,36 @@
       rect(b, '#1a1f38', px + 5, py + 14, 6, 2);
     }
   }
-  const seatFeet = (s) => TOP + s.r * TS + (s.staff ? 15 : s.face === 'up' ? 16 : 19);
+  const seatFeet = (s) => TOP + s.r * TS + (s.staff ? (s.face === 'up' ? 17 : 15) : s.face === 'up' ? 16 : s.face === 'left' || s.face === 'right' ? 15 : 19);
   // Instructors: on a chair behind the long desk, side-on, with a laptop open in front of them
   function drawStaff(ch, s, talking) {
+    if (s.face === 'up') { // behind the long front desk, facing the class: we see their back and the chair
+      drawStaffDesk(s, false);
+      PX.drawChar(b, ch.look, talking ? 'down' : 'up', 0, tx(s.c), seatFeet(s), 1);
+      drawStaffChairBack(s);
+      return;
+    }
     drawStaffDesk(s, false);
     const dir = s.face === 'left' ? -1 : 1;
     PX.drawChar(b, ch.look, talking ? 'down' : s.face, 0, tx(s.c) + dir, seatFeet(s), 1);
     drawStaffChairBack(s);
   }
   function drawStaffChairBack(s) {
+    if (s.face === 'up') { const px = s.c * TS, py = TOP + s.r * TS, chair = '#5a4632';
+      rect(b, chair, px + 3, py + 9, 10, 6); rect(b, PX.shade(chair, .25), px + 3, py + 9, 10, 1); rect(b, '#1a1f38', px + 5, py + 15, 6, 1); return; }
     const px = s.c * TS, py = TOP + s.r * TS, dir = s.face === 'left' ? -1 : 1, cx = dir > 0 ? px + 1 : px + TS - 5, chair = '#3d4878';
     rect(b, chair, cx, py - 2, 4, 13); rect(b, PX.shade(chair, .2), cx, py - 2, 4, 1); rect(b, PX.shade(chair, -.3), cx + (dir > 0 ? 0 : 3), py - 1, 1, 12);
     rect(b, '#1a1f38', px + 7, py + 12, 2, 3);
   }
   function drawStaffDesk(s, empty) {
+    if (s.face === 'up') { // laptop on the desk tile above, screen lit towards the instructor
+      const px = s.c * TS, py = TOP + (s.r - 1) * TS;
+      rect(b, '#c9cfdf', px + 4, py + 4, 8, 6); rect(b, '#9aa3bd', px + 4, py + 9, 8, 1);
+      rect(b, '#0b1230', px + 4, py + 2, 8, 2); rect(b, '#62FFE5', px + 5, py + 3, 6, 1);
+      rect(b, '#e9e2d0', px + 13, py + 5, 2, 3); rect(b, '#7a4a3e', px + 13, py + 5, 2, 1);
+      if (empty) drawStaffChairBack(s);
+      return;
+    }
     const px = s.c * TS, py = TOP + s.r * TS, dir = s.face === 'left' ? -1 : 1, desk = (s.c + dir) * TS;
     const lx = dir > 0 ? desk + 3 : desk + 4;
     rect(b, '#c9cfdf', lx, py + 6, 8, 5); rect(b, '#9aa3bd', lx, py + 10, 8, 1);                 // laptop base
@@ -619,6 +660,10 @@
     const s = ch.seat, head = seatFeet(s) - PX.H;
     if (s.staff) return { y: head, below: false, lvl: 0, head };
     let k = 0; while (L.at(s.c - 1 - k, s.r) === 'h') k++;
+    if (s.face === 'left' || s.face === 'right') { // vertical pods: back row → tag above the pod, front row → tag under it
+      if (L.at(s.c, s.r - 1) === 'h') return { y: TOP + s.r * TS + TS + 1, below: true, lvl: 0, head };
+      return { y: head, below: false, lvl: 0, head };
+    }
     if (s.face === 'up') return { y: TOP + s.r * TS + TS, below: true, lvl: k % 2, head };
     return { y: head, below: false, lvl: k % 2, head };
   }

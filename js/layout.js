@@ -54,6 +54,20 @@
     const chartCols = []; colSet.forEach((c, i) => { if (i && c - colSet[i - 1] > 1) chartCols.push(null); chartCols.push(c); });
     const chart = seatRows.map((row) => ({ letter: row.letter, r: row.r, cells: chartCols.map((c) => (c === null ? null : (byTile[c + ',' + row.r] || false))) }));
 
+    // shown top-to-bottom as in the room (when the screen is at the bottom, the back rows come first)
+    if (front === 'bottom') chart.reverse();
+
+    // pods: groups of touching desk tiles, with the seats around them (used by the phone seat map)
+    const pods = [], seenD = new Set();
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (grid[r][c] !== 'D' || seenD.has(c + ',' + r)) continue;
+      const cells = [], q = [[c, r]]; seenD.add(c + ',' + r);
+      while (q.length) { const [x, y] = q.pop(); cells.push([x, y]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (at(x + dx, y + dy) === 'D' && !seenD.has(k)) { seenD.add(k); q.push([x + dx, y + dy]); } } }
+      const ps = seats.filter((st) => cells.some(([x, y]) => Math.abs(x - st.c) + Math.abs(y - st.r) === 1));
+      const xs = cells.map((p) => p[0]).concat(ps.map((p) => p.c)), ys = cells.map((p) => p[1]).concat(ps.map((p) => p.r));
+      pods.push({ cells, seats: ps, c0: Math.min(...xs), c1: Math.max(...xs), r0: Math.min(...ys), r1: Math.max(...ys) });
+    }
+
     // doors, and which side of the chart they are on (for a small marker)
     const doors = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (grid[r][c] === 'd') doors.push({ c, r });
     let doorSide = '';
@@ -66,7 +80,7 @@
     }
 
     return {
-      cols, rows, grid, front, at, seats, byId, byTile, chart, doors, doorSide,
+      cols, rows, grid, front, at, seats, byId, byTile, chart, pods, doors, doorSide,
       ids: seats.map((s) => s.id),
       walkable: (c, r) => WALK.has(at(c, r)),
       // Breadth-first search over walkable tiles. goal(c,r) → true at a target. Returns [[c,r],…] without the start.

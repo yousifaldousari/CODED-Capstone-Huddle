@@ -38,23 +38,31 @@ window.HUDDLE_CONFIG = {
   // To force an id, add it to seatIds as "row,col": "A1" (0-based, map row/col).
   // Delete `classroom` (or its map) to fall back to the simple `seats` grid below.
   classroom: {
-    // CODED new campus — Capstone classroom (16 seats in 4 pods, glass on two sides)
+    // CODED new campus — the Capstone Lab, drawn from the room sketch:
+    // curved glass corner (top-left), glass along the back and left walls, 5 pods
+    // (2 at the back, 3 in the middle; chairs on both long sides), the long instructor
+    // desk at the front, the class screen on the front wall, and a karak table top-right.
     front: 'bottom',
+    curve: 7, // size of the curved glass corner, in tiles (Q tiles = where the glass is)
     map: [
-      '##WWWWWWWWWWWWWWWWWWWWWW##',
-      'WQQ.......................#',
-      'WQ.T......hh.......hh....P#',
-      'W..T......DD.......DD.....#',
-      'W..T......DD.......DD....L#',
-      'W..T......hh.......hh....L#',
-      'W..T......................#',
-      'W..T.........hh.......hh..#',
-      'W..T.........DD.......DD..#',
-      'WP...........DD.......DD..#',
-      'W............hh.......hh..#',
-      'W.............,,,,,,,.....#',
-      'W.P...........,,,,,,,..cCC#',
-      '##SSSSSSSSSSSSSSSS######dd#',
+      '########WWWWWWWWWWWWWWWW#',
+      '#QQQQQQQ................#',
+      '#QQQQ...............cCC.#',
+      '#QQ.....................#',
+      '#QQ...hDDh...hDDh.......#',
+      '#Q....hDDh...hDDh.......#',
+      '#Q......................#',
+      '#.......................#',
+      '#......................P#',
+      'W.......................#',
+      'W..hDDh...hDDh..hDDh....#',
+      'W..hDDh...hDDh..hDDh....#',
+      'W......................L#',
+      'W......................L#',
+      'W.......................#',
+      'W.TTTTTTTTTTTT..........#',
+      'WP.....................P#',
+      '#######SSSSSSSSSSS##dd###',
     ],
     seatIds: {},
   },
