@@ -9,6 +9,7 @@ window.HUDDLE_CONFIG = {
   campusName: 'CODED Campus',
   tracks: {
     ds:    { en: 'Data Science',  short: 'Data Science', ar: 'علوم البيانات',   color: '#C466EF', ink: '#D9A3F5', icon: '📊' },
+    staff: { en: 'Instructor', ar: 'مدرّب', color: '#FAAC37', icon: '🎓' },
     cyber: { en: 'Cybersecurity', short: 'Cyber', ar: 'الأمن السيبراني', color: '#2D4BFD', ink: '#8FA0FF', icon: '🛡️' },
   },
 
@@ -36,25 +37,66 @@ window.HUDDLE_CONFIG = {
   // To force an id, add it to seatIds as "row,col": "A1" (0-based, map row/col).
   // Delete `classroom` (or its map) to fall back to the simple `seats` grid below.
   classroom: {
-    front: 'top',
+    // CODED new campus — Capstone classroom (16 seats in 4 pods, glass on two sides)
+    front: 'bottom',
     map: [
-      '#WSSSSSSSSSSW#BBBB#WWW#',
-      '#.DDDD..DDDD.P...cCCCC#',
-      '#.hhhh..hhhh..........#',
-      '#.DDDD..DDDD..........#',
-      '#.hhhh..hhhh...~~~~~..#',
-      '#.DDDD..DDDD...~KKK~..#',
-      '#.hhhh..hhhh...~~~~~.P#',
-      '#.DDDD..DDDD..........#',
-      '#.hhhh..hhhh.........L#',
-      '#.DDDD..DDDD.........L#',
-      '#.hhhh..hhhh..........#',
-      '#.DDDD..DDDD..P.......#',
-      '#Phhhh..hhhh.........P#',
-      '#################dd####',
+      '##WWWWWWWWWWWWWWWWWWWWWW##',
+      'W.........................#',
+      'W..T......hh.......hh....P#',
+      'W..T......DD.......DD.....#',
+      'W..T......DD.......DD....L#',
+      'W..T......hh.......hh....L#',
+      'W..T......................#',
+      'W..T.........hh.......hh..#',
+      'W..T.........DD.......DD..#',
+      'WP...........DD.......DD..#',
+      'W............hh.......hh..#',
+      'W.............,,,,,,,.....#',
+      'W.P...........,,,,,,,..cCC#',
+      '##SSSSSSSSSSSSSSSS######dd#',
     ],
     seatIds: {},
   },
+
+  // The trainees of this Capstone Week. On the phone, people tap their name after
+  // signing in, so their name, track and default outfit are filled in for them.
+  // g: 'm' | 'f' (default outfit) · tag: name-tag text when first names clash · outfit: optional fixed outfit style (e.g. 'equate')
+  roster: [
+    // Data Science · علوم البيانات
+    { name: 'Ahmad Al-Sawagh', tag: 'Ahmad S.', track: 'ds', g: 'm', outfit: 'equate' },
+    { name: 'Ali Eidan', track: 'ds', g: 'm' },
+    { name: 'Omar Alhamad', track: 'ds', g: 'm' },
+    { name: 'Othman Alenezi', track: 'ds', g: 'm' },
+    { name: 'Rawan Alallatti', track: 'ds', g: 'f' },
+    { name: 'Taibah Kandari', track: 'ds', g: 'f' },
+    // Cybersecurity · الأمن السيبراني
+    { name: 'Ahmad Almael', tag: 'Ahmad M.', track: 'cyber', g: 'm' },
+    { name: 'Fahad AlAbdulrazzaq', track: 'cyber', g: 'm' },
+    { name: 'Heba Alenzi', track: 'cyber', g: 'f' },
+    { name: 'Hussain Saad', track: 'cyber', g: 'm' },
+    { name: 'Kareem Elhalawani', track: 'cyber', g: 'm' },
+    { name: 'Mohammad Morshed', track: 'cyber', g: 'm' },
+    { name: 'Saood Almutairi', track: 'cyber', g: 'm' },
+    { name: 'Abdulaziz Alenezi', ar: 'عبدالعزيز العنزي', track: 'cyber', g: 'm' },
+    { name: 'Fahad Al-Sabah', ar: 'فهد الصباح', track: 'cyber', g: 'm' },
+    { name: 'Yousif AlAbdulrazzaq', ar: 'يوسف العبدالرزاق', track: 'cyber', g: 'm' },
+  ],
+
+  // Instructors — always on the big screen (gold name tags), at the instructor desk,
+  // walking between the pods, and in the front of the graduation photo.
+  // roam: true = walks around checking on everyone instead of sitting at the desk
+  // look: style dishdasha | suit | abaya · skin 0 (light) … 3 (deep) · beard none|stubble|full · glasses true|false
+  staff: [
+    { id: 'staff-ammar', name: 'Dr. Ammar Alhaj Ali', tag: 'Dr. Ammar', of: 'ds',
+      role: { en: 'Lead Instructor · Data Science', ar: 'المدرب الرئيسي · علوم البيانات' },
+      look: { style: 'suit', skin: 1, main: '#2e3138', head: '#1b1512', accent: '#C466EF', beard: 'full', glasses: true } },
+    { id: 'staff-ghareeb', name: 'غريب ذياب', tag: 'غريب', of: 'cyber',
+      role: { en: 'Instructor · Cybersecurity', ar: 'مدرب الأمن السيبراني' },
+      look: { style: 'dishdasha', skin: 2, main: '#f4f4ee', head: '#ffffff', accent: '#141414', beard: 'full' } },
+    { id: 'staff-yousif', name: 'Yousif Aldousari', tag: 'Yousif · OG', of: null, roam: true,
+      role: { en: 'Operations · The OG', ar: 'العمليات · الـ OG' },
+      look: { style: 'dishdasha', skin: 1, main: '#f4f4ee', head: '#ffffff', accent: '#141414', beard: 'stubble' } },
+  ],
 
   // Fallback seat grid, used only when classroom.map is missing:
   // rows A..?, seats per row, aisle after this many seats

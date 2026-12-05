@@ -35,11 +35,16 @@
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { participants: {}, seats: {}, events: [] }; } catch (e) { return { participants: {}, seats: {}, events: [] }; } };
     const write = (st, ev) => { localStorage.setItem(KEY, JSON.stringify(st)); emit('room', st); if (ev) emit('event', ev); bc && bc.postMessage({ ev: ev || null }); };
     const onRemote = (ev) => { emit('room', read()); if (ev) emit('event', ev); };
-    bc && (bc.onmessage = (m) => onRemote(m.data && m.data.ev));
+    // the big screen says hello on the channel every few seconds, so a phone on the same
+    // device/browser knows it is linked (local mode has no server to ask)
+    let screenAt = 0;
+    bc && (bc.onmessage = (m) => { if (m.data && m.data.screen) { const was = Date.now() - screenAt < 8000; screenAt = Date.now(); if (!was) emit('screen', true); return; } onRemote(m.data && m.data.ev); });
     global.addEventListener('storage', (e) => { if (e.key === KEY) onRemote(null); });
 
     return {
       mode: 'local',
+      get screenLinked() { return Date.now() - screenAt < 8000; },
+      announceScreen() { if (!bc) return; const hi = () => bc.postMessage({ screen: 1 }); hi(); setInterval(hi, 3000); },
       async init() { setTimeout(() => { emit('auth', user); emit('room', read()); }, 0); },
       get user() { return user; },
       async signIn({ email, name }) {
@@ -138,6 +143,8 @@
   global.Store = {
     ROOM, emailAllowed,
     get mode() { return backend.mode; },
+    get screenLinked() { return backend.mode === 'firebase' || !!backend.screenLinked; },
+    announceScreen: () => backend.announceScreen && backend.announceScreen(),
     get user() { return backend.user; },
     init: () => backend.init(),
     on(k, f) { (listeners[k] = listeners[k] || []).push(f); },
@@ -162,7 +169,11 @@
       if (!base.endsWith('/')) base = base.replace(/[^/]*$/, '');
       return base + 'join.html' + (ROOM !== CFG.roomId ? '?room=' + encodeURIComponent(ROOM) : '');
     },
-    firstName: (n) => String(n || '').trim().split(/\s+/)[0] || '',
+    firstName: (n) => {
+      n = String(n || '').trim();
+      const r = (CFG.roster || []).concat(CFG.staff || []).find((x) => x.tag && (x.name === n || x.ar === n));
+      return r ? r.tag : n.split(/\s+/)[0] || '';
+    },
     isArabic: (t) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(t || '')),
     // Today's Capstone Week theme (Asia/Kuwait). ?day=0..4 forces one for testing.
     today() {

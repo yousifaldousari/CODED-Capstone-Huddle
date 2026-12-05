@@ -22,6 +22,7 @@
   function show(id) {
     document.querySelectorAll('.screen-s').forEach((s) => { s.hidden = s.id !== id; });
     scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    if (id === 'sWho') renderWho();
     if (id === 'sBuild') renderBuild();
     if (id === 'sSeat') renderSeats();
     if (id === 'sHome') renderHome();
@@ -93,6 +94,7 @@
     if (me.uid && me.uid !== u.uid) me = {};
     me.uid = u.uid; save();
     if (!me.profile) { me.profile = { name: u.name || '', track: null, look: { style: null, skin: 1 } }; save(); }
+    if (ROSTER.length && me.rosterIdx == null && !me.notListed) { show('sWho'); return; }
     if (!profileDone()) { show('sBuild'); return; }
     syncUp();
     show(me.seat ? 'sHome' : 'sSeat');
@@ -106,17 +108,72 @@
   }
   const profilePayload = () => ({ name: me.profile.name, track: me.profile.track, look: PX.normalizeLook(me.profile.look), seat: me.seat || null });
 
+  // ------------------------------------------------------------ WHO ARE YOU (roster)
+  const ROSTER = Array.isArray(CFG.roster) ? CFG.roster : [];
+  const norm = (t) => String(t || '').toLowerCase().replace(/^al[-\s]?/g, '').replace(/[^a-z\u0600-\u06ff]/g, '');
+  function rosterMatch(name) {
+    const toks = String(name || '').toLowerCase().split(/[\s.-]+/).map(norm).filter((t) => t.length > 1);
+    if (!toks.length) return -1;
+    let best = -1, bestScore = 0, tie = false;
+    ROSTER.forEach((r, i) => {
+      const rt = (r.name + ' ' + (r.ar || '')).toLowerCase().split(/[\s.-]+/).map(norm);
+      const sc = toks.filter((t) => rt.includes(t)).length;
+      if (sc > bestScore) { best = i; bestScore = sc; tie = false; } else if (sc && sc === bestScore) tie = true;
+    });
+    return bestScore >= 2 && !tie ? best : -1;
+  }
+  function rosterLook(r) {
+    const style = r.outfit || (r.g === 'f' ? 'abaya' : 'dishdasha');
+    const w = PX.WARDROBE[style] || PX.WARDROBE.dishdasha;
+    return { style: PX.WARDROBE[style] ? style : 'dishdasha', skin: 1, main: w.main[0][0], head: w.head[0][0], accent: w.accent[0][0] };
+  }
+  function renderWho() {
+    const box = $('whoList'); box.innerHTML = '';
+    const guess = rosterMatch(user && user.name);
+    const takenNames = new Set(Object.values(room.participants || {}).map((p) => p && p.name));
+    [['ds', 'Data Science', 'علوم البيانات'], ['cyber', 'Cybersecurity', 'الأمن السيبراني']].forEach(([t, en, ar]) => {
+      const g = document.createElement('div'); g.className = 'who-group';
+      const list = ROSTER.map((r, i) => [r, i]).filter(([r]) => r.track === t);
+      g.innerHTML = `<h5><b>${en}</b><span class="ar" lang="ar">${ar} · ${list.length}</span></h5>`;
+      const grid = document.createElement('div'); grid.className = 'who-grid';
+      list.forEach(([r, i]) => {
+        const b = document.createElement('button'); b.className = 'who-btn ' + t + (i === guess ? ' match' : '') + (takenNames.has(r.name) ? ' taken' : '');
+        const c = document.createElement('canvas'); c.width = 16; c.height = 24; c.className = 'pixel';
+        c.getContext('2d').drawImage(PX.sprite(PX.normalizeLook(rosterLook(r)), 'down', 0), 0, 0);
+        b.appendChild(c);
+        const sp = document.createElement('span'); sp.dir = 'auto'; sp.textContent = (r.ar || r.name).replace(/-/g, '\u2011'); b.appendChild(sp); // no line break inside "Al-Sawagh"
+        b.onclick = () => pickRoster(i);
+        grid.appendChild(b);
+      });
+      g.appendChild(grid); box.appendChild(g);
+    });
+    if (guess >= 0) setTimeout(() => { const el = box.querySelector('.match'); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300);
+  }
+  function pickRoster(i) {
+    const r = ROSTER[i]; if (!r) return;
+    me.rosterIdx = i; me.notListed = false;
+    const p = me.profile || (me.profile = { look: {} });
+    p.name = r.ar || r.name; p.track = r.track;
+    if (!p.look || !p.look.style || (r.outfit && p.look.style !== r.outfit)) p.look = rosterLook(r);
+    save(); if (navigator.vibrate) navigator.vibrate(15);
+    toast(`أهلاً \u2068${U.firstName(p.name)}\u2069 👋`, 1800); // isolate the name so punctuation never jumps sides
+    show('sBuild');
+  }
+  $('btnNotListed').onclick = () => { me.notListed = true; save(); show('sBuild'); };
+
   // ------------------------------------------------------------ BUILD
   const LABELS = {
     dishdasha: { main: ['Dishdasha color', 'لون الدشداشة'], head: ['Ghutra', 'الغترة / الشماغ'], accent: null },
     suit: { main: ['Suit', 'البدلة'], head: ['Hair', 'الشعر'], accent: ['Tie', 'الكرفتة'] },
     abaya: { main: ['Abaya', 'العباية'], head: ['Hijab', 'الحجاب'], accent: ['Trim', 'التطريز'] },
+    equate: { main: ['Coverall', 'الأفرول'], head: ['Hard hat', 'الخوذة'], accent: null },
   };
   // card previews: one fixed, friendly look per outfit
   const CARD_LOOK = {
     dishdasha: { style: 'dishdasha', skin: 1, main: '#f4f4ee', head: '#ffffff', accent: '#141414' },
     suit: { style: 'suit', skin: 1, main: '#14243F', head: '#1b1512', accent: '#2D4BFD' },
     abaya: { style: 'abaya', skin: 1, main: '#18181f', head: '#a995d9', accent: '#d8b35a' },
+    equate: { style: 'equate', skin: 1, main: '#1d2f5a', head: '#f2f2f2', accent: '#c9d2dc' },
   };
   let silhouette = null;
   function neutralSprite() {
@@ -138,10 +195,11 @@
     });
     // outfits (nothing preselected)
     const of = $('outfits'); of.innerHTML = '';
-    Object.entries(PX.WARDROBE).forEach(([style, w]) => {
+    const myR = ROSTER[me.rosterIdx];
+    Object.entries(PX.WARDROBE).filter(([st]) => st !== 'equate' || (myR && myR.outfit === 'equate')).forEach(([style, w]) => {
       const b = document.createElement('button'); b.className = 'outfit' + (L.style === style ? ' on' : ''); b.setAttribute('aria-pressed', L.style === style);
       const c = document.createElement('canvas'); c.width = 16; c.height = 24; c.className = 'pixel';
-      const demo = L.style === style ? L : Object.assign({}, CARD_LOOK[style], { skin: L.skin == null ? 1 : L.skin });
+      const demo = L.style === style ? L : Object.assign({}, CARD_LOOK[style] || { style, main: w.main[0][0], head: w.head[0][0], accent: w.accent[0][0] }, { skin: L.skin == null ? 1 : L.skin });
       c.getContext('2d').drawImage(PX.sprite(PX.normalizeLook(demo), 'down', 0), 0, 0);
       b.appendChild(c); b.insertAdjacentHTML('beforeend', `<b lang="ar">${w.label.ar}</b><small>${w.label.en}</small>`);
       b.onclick = () => {
@@ -154,7 +212,7 @@
     });
     $('colors').hidden = !L.style;
     if (L.style) {
-      const w = PX.WARDROBE[L.style], lab = LABELS[L.style];
+      const w = PX.WARDROBE[L.style] || PX.WARDROBE.dishdasha, lab = LABELS[L.style] || LABELS.dishdasha;
       swatches('swMain', 'lblMain', w.main, 'main', lab.main);
       swatches('swHead', 'lblHead', w.head, 'head', lab.head);
       swatches('swAccent', 'lblAccent', w.accent, 'accent', lab.accent);
@@ -218,7 +276,7 @@
   }
   function renderSeats() {
     const g = $('seatGrid'), first = LAY.chart[0];
-    g.style.gridTemplateColumns = '14px ' + (first ? first.cells.map((c) => (c === null ? '8px' : 'minmax(36px, 1fr)')).join(' ') : '');
+    g.style.gridTemplateColumns = '14px ' + (first ? first.cells.map((c) => (c === null ? '8px' : 'minmax(31px, 1fr)')).join(' ') : '');
     g.innerHTML = '';
     LAY.chart.forEach((row) => {
       const lt = document.createElement('div'); lt.className = 'rowl'; lt.textContent = row.letter; g.appendChild(lt);
@@ -293,6 +351,15 @@
   const bidiAr = (t) => esc(t).replace(/([A-Za-z][A-Za-z0-9.+#/ -]*[A-Za-z0-9)]|[A-Za-z])/g, '<bdi>$1</bdi>');
   const today = U.today();
 
+  // linked to the big screen? (Firebase: always; local mode: the screen says hello on the channel)
+  function setLive() {
+    const live = Store.screenLinked;
+    $('liveDot').classList.toggle('on', live);
+    $('liveTxt').textContent = live ? '● Connected to the big screen · متصل بالشاشة' : '● Not connected to screen · الشاشة مو متصلة';
+    $('liveTxt').classList.toggle('off', !live);
+    $('offNote').hidden = live;
+  }
+  Store.on('screen', setLive); setInterval(setLive, 4000);
   function renderHome() {
     const p = me.profile, tr = CFG.tracks[p.track] || CFG.tracks.ds;
     $('pass').classList.toggle('cyber', p.track === 'cyber');
@@ -303,11 +370,7 @@
     $('passCode').textContent = Store.ROOM.toUpperCase();
     const pc = $('passAv').getContext('2d'); pc.imageSmoothingEnabled = false; pc.clearRect(0, 0, 48, 56);
     PX.drawChar(pc, PX.normalizeLook(p.look), 'down', 0, 24, 54, 2);
-    const live = Store.mode === 'firebase';
-    $('liveDot').classList.toggle('on', live);
-    $('liveTxt').textContent = live ? '● Connected to the big screen · متصل بالشاشة' : '● Not connected to screen · الشاشة مو متصلة';
-    $('liveTxt').classList.toggle('off', !live);
-    $('offNote').hidden = live;
+    setLive();
     // today
     if (today) {
       $('todayCard').hidden = false;
@@ -357,7 +420,7 @@
     const sent = (me.wishes || []).length, left = Math.max(0, WISH_MAX - sent);
     $('wishLeft').textContent = left ? `${left} left · باقي ${left}` : '';
     $('btnWish').disabled = !left; $('wishIn').disabled = !left;
-    if (!left) $('wishIn').placeholder = '3 messages sent. Thank you! ❤ · وصلتوا الحد، شكراً لكم';
+    if (!left) $('wishIn').placeholder = '3 messages sent. Thank you! ❤\nوصلتوا الحد، شكراً لكم';
     const st = $('wishStarters'); st.innerHTML = '';
     if (left) (M.wishStarters || []).forEach((s) => { const b = document.createElement('button'); b.className = 'chip'; b.dir = 'auto'; b.textContent = s; b.onclick = () => { const i = $('wishIn'); i.value = s.replace(/…$/, ' '); i.focus(); }; st.appendChild(b); });
   }
@@ -379,12 +442,13 @@
   let kdTo = null, kdWhy = null, lastKudos = 0;
   function renderKudos() {
     const q = ($('kdSearch').value || '').trim().toLowerCase();
-    const list = Object.entries(room.participants || {}).filter(([uid, p]) => p && p.name && (!user || uid !== user.uid))
-      .sort((a, z) => String(a[1].name).localeCompare(String(z[1].name)));
+    const staff = (CFG.staff || []).map((s) => [s.id, { name: s.name, track: 'staff', look: s.look }]);
+    const list = staff.concat(Object.entries(room.participants || {}).filter(([uid, p]) => p && p.name && (!user || uid !== user.uid) && !(CFG.staff || []).some((s) => s.name === p.name))
+      .sort((a, z) => String(a[1].name).localeCompare(String(z[1].name))));
     const shown = list.filter(([, p]) => !q || String(p.name).toLowerCase().includes(q)).slice(0, 24);
     const box = $('kdPeople'); box.innerHTML = '';
     shown.forEach(([uid, p]) => {
-      const b = document.createElement('button'); b.className = 'person' + (kdTo === uid ? ' on' : '') + (p.track === 'cyber' ? ' cy' : ' ds');
+      const b = document.createElement('button'); b.className = 'person' + (kdTo === uid ? ' on' : '') + (p.track === 'cyber' ? ' cy' : p.track === 'staff' ? ' staff' : ' ds');
       b.appendChild(bustCanvas(p.look, 16)); const s = document.createElement('span'); s.dir = 'auto'; s.textContent = U.firstName(p.name); b.appendChild(s);
       b.setAttribute('aria-pressed', kdTo === uid);
       b.onclick = () => { kdTo = uid; renderKudos(); }; box.appendChild(b);

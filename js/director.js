@@ -62,6 +62,8 @@
       l.y -= l.vy * dt; l.a = Math.min(1, l.a + dt * 1.5);
       const x = l.x + Math.sin(T * .7 + l.ph) * rem * 1.6, y = l.y;
       if (y < -display.height * .25) { lanterns.splice(i, 1); continue; }
+      // inside the classroom the lanterns keep rising but stay hidden, so they never cover the seated class
+      if (scene === 'class' && !trans) continue;
       const fade = Math.min(l.a, Math.max(0, (y + display.height * .1) / (display.height * .25)));
       dctx.save(); dctx.globalAlpha = fade;
       dctx.globalCompositeOperation = 'lighter';
@@ -127,7 +129,7 @@
       // draw
       if (finale && global.Finale) global.Finale.render();
       else { const S = SCENES[scene](); if (S) S.render(); }
-      if (!finale) { launch(); drawLanterns(dt); }
+      if (!finale) { if (scene === 'street') launch(); drawLanterns(dt); }
       if (trans) {
         const t = trans.t, k = t < .5 ? t / .5 : (1 - t) / .5; // 0 → 1 → 0
         pixelate(1 + Math.round(k * k * 40), k * .55);

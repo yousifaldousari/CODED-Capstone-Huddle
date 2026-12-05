@@ -15,12 +15,14 @@
   let nextRocket = 1;
 
   function layout(list) {
+    const staff = list.filter((p) => p.track === 'staff'); list = list.filter((p) => p.track !== 'staff');
     const ds = list.filter((p) => p.track !== 'cyber'), cy = list.filter((p) => p.track === 'cyber');
-    const n = list.length, rows = Math.max(1, Math.min(4, Math.ceil(n / 16)));
+    const n = list.length, rows = Math.max(1, Math.min(4, Math.max(Math.ceil(n / 16), Math.ceil(Math.max(ds.length, cy.length) / 8))));
     const per = (arr) => Math.ceil(arr.length / rows);
     // spacing: 20px, narrower only when the bigger track would run off the frame
-    const gap = 26, sp = Math.min(20, 160 / Math.max(1, per(ds), per(cy)));
-    const rowY = Array.from({ length: rows }, (_, k) => 208 - (rows - 1 - k) * 28); // k = 0 back row
+    const gap = 26 + staff.length * 24, sp = Math.min(20, 160 / Math.max(1, per(ds), per(cy)));
+    spacing = sp;
+    const rowY = Array.from({ length: rows }, (_, k) => 200 - (rows - 1 - k) * 28); // k = 0 back row; room under the front row for name tags
     const out = []; groups = [];
     const solo = !ds.length || !cy.length;
     [[ds, -1], [cy, 1]].forEach(([arr, side]) => {
@@ -38,9 +40,11 @@
       });
       groups.push({ track: side < 0 ? 'ds' : 'cyber', x: (minX + maxX) / 2, w: maxX - minX + 20 });
     });
+    // instructors stand together in the middle, front row, a step forward
+    staff.forEach((p, i) => { const x = BW / 2 + (i - (staff.length - 1) / 2) * 24; out.push(Object.assign({}, p, { tx: x, ty: rowY[rows - 1] + 4, x: i % 2 ? BW + 30 : -30, y: rowY[rows - 1] + 4, row: rows - 1 })); });
     return { list: out, rowY };
   }
-  let rowYs = [];
+  let rowYs = [], spacing = 20;
 
   function start(list, cb) {
     const r = layout(list || []); people = r.list; rowYs = r.rowY; T = 0; shot = null; onPhoto = cb || null; parts.length = 0; rockets.length = 0;
@@ -106,12 +110,14 @@
     let date = ''; try { date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuwait' }).format(new Date()); } catch (e) {}
     dctx.font = `700 ${rem * 1.3}px "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = 'rgba(255,255,255,.9)';
     dctx.fillText(`CODED · Capstone Week · Data Science × Cybersecurity · ${date}`, W / 2, by + bh + rem * 1.4);
-    // names under feet
-    const nfs = Math.max(11, rem * .95), sp = 20 * scale;
+    const nfs = Math.max(11, rem * .95), sp = spacing * scale;
+    // names under feet: a long name may borrow width from a short neighbour, never overlap it
+    const byRow = {}, lab = (p) => (global.HuddleUtil ? global.HuddleUtil.firstName(p.name) : p.name) + (p.kudos ? ' ' + '★'.repeat(Math.min(3, p.kudos)) : '');
+    for (const p of people) { dctx.font = `700 ${nfs}px "Plus Jakarta Sans", "Tajawal", sans-serif`; p.nw = dctx.measureText(lab(p)).width + nfs * 1.4; if (p.track !== 'staff') (byRow[p.row + p.track] = byRow[p.row + p.track] || []).push(p); }
+    Object.values(byRow).forEach((r) => { r.sort((a, z) => a.tx - z.tx); r.forEach((p, i) => { let m = sp * 2; [r[i - 1], r[i + 1]].forEach((q) => { if (q) m = Math.min(m, Math.max(sp - 4, 2 * (sp - 4) - q.nw)); }); p.maxW = m; }); });
     for (const p of people) {
       if (Math.abs(p.x - p.tx) > 1) continue;
-      const label = (global.HuddleUtil ? global.HuddleUtil.firstName(p.name) : p.name) + (p.kudos ? ' ' + '★'.repeat(Math.min(3, p.kudos)) : '');
-      H.tag(dctx, ox + p.x * scale, oy + (p.y + 2.4) * scale, nfs, label, (CFG.tracks[p.track] || CFG.tracks.ds).color, sp - 4);
+      H.tag(dctx, ox + p.x * scale, oy + (p.y + 2.4) * scale, nfs, lab(p), (CFG.tracks[p.track] || CFG.tracks.ds).color, p.track === 'staff' ? 24 * scale - 6 : p.maxW || sp - 4);
     }
     // track labels
     for (const gr of groups) {

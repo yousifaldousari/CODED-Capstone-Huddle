@@ -78,10 +78,18 @@
     const h = document.querySelector('.hero');
     h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
     $('heroTag').textContent = m.tag; $('heroAr').textContent = m.ar; $('heroEn').textContent = m.en;
+    fitHero();
     clearInterval(typing); let k = 0; const el = $('heroCodeText'); el.textContent = '';
     $('heroCode').hidden = !m.code;
     if (m.code) typing = setInterval(() => { el.textContent = m.code.slice(0, ++k); if (k >= m.code.length) clearInterval(typing); }, 38);
-    Classroom.setScreenText(m.en);
+    Classroom.setScreenText(m.en, m.ar);
+  }
+  // one line for the Arabic headline: shrink it until it fits the hero width (never wrap over the art)
+  function fitHero() {
+    const h1 = $('heroAr'), h2 = $('heroEn');
+    h1.style.fontSize = ''; h2.style.whiteSpace = '';
+    let fs = 5.5;
+    while (h1.scrollWidth > h1.clientWidth + 1 && fs > 3) { fs -= .25; h1.style.fontSize = fs + 'rem'; }
   }
   function heroNext() {
     if (state === 'empty') { heroShow({ tag: '// waiting_for(first_arrival)', ar: 'منو أول الواصلين؟', en: "Who's first in?", code: 'scan(qr) && walk_in()' }); return; }
@@ -103,7 +111,7 @@
     $('toName').textContent = U.firstName(p.name);
     $('toWelcome').textContent = pick(M.welcomes);
     $('toTrack').textContent = `${tr.icon} ${tr.en} · ${tr.ar}`; $('toTrack').className = 'to-track ' + (p.track === 'cyber' ? 'cy' : 'ds');
-    $('toMore').textContent = takeover.extra ? `+${takeover.extra} · وياهم` : ''; $('toMore').hidden = !takeover.extra;
+    $('toMore').textContent = takeover.extra ? `\u2066+${takeover.extra}\u2069 · وياهم` : ''; $('toMore').hidden = !takeover.extra;
     h.classList.add('arrival'); $('takeover').classList.remove('pop'); void $('takeover').offsetWidth; $('takeover').classList.add('pop');
     // shrink the greeting until it fits next to the avatar
     const hi = document.querySelector('.to-hi'), room = h.clientWidth - $('toAv').offsetWidth - 40;
@@ -171,7 +179,28 @@
     if (w) c.style.width = w; return c;
   }
 
-  function people() { return Object.assign({}, room.participants, demo.people); }
+  // Instructors are always present (unless one of them signs in with the same name)
+  const STAFF = Array.isArray(CFG.staff) ? CFG.staff : [];
+  const staffSeats = (() => {
+    // a floor tile beside an instructor table tile, facing it. Prefer the wall side, so the
+    // instructors sit behind the desk and face the class; else the room side.
+    const spots = [];
+    for (let r = 0; r < LAY.rows; r++) for (let c = 0; c < LAY.cols; c++) {
+      if (LAY.at(c, r) !== 'T') continue;
+      const roomRight = c < LAY.cols / 2, back = roomRight ? c - 1 : c + 1, front = roomRight ? c + 1 : c - 1;
+      if (LAY.walkable(back, r) && LAY.at(back, r) !== 'h') spots.push({ id: 'desk-' + r, c: back, r, face: roomRight ? 'right' : 'left', n: 1, row: 'T', staff: true });
+      else if (LAY.walkable(front, r) && LAY.at(front, r) !== 'h') spots.push({ id: 'desk-' + r, c: front, r, face: roomRight ? 'left' : 'right', n: 1, row: 'T', staff: true });
+    }
+    const pickAt = (f) => spots[Math.min(spots.length - 1, Math.floor(f * spots.length))];
+    const desk = STAFF.filter((s) => !s.roam); // roamers (the OG) walk around instead of sitting
+    return STAFF.map((s) => { if (s.roam || !spots.length) return null; const i = desk.indexOf(s); return pickAt(desk.length === 1 ? .5 : .15 + .7 * i / (desk.length - 1)); });
+  })();
+  function people() {
+    const out = Object.assign({}, room.participants, demo.people);
+    const names = new Set(Object.values(out).map((p) => p && p.name));
+    STAFF.forEach((s, i) => { if (!names.has(s.name)) out[s.id] = { name: s.name, track: 'staff', staff: true, roam: !!s.roam, of: s.of, role: s.role, look: s.look, staffSeat: staffSeats[i] }; });
+    return out;
+  }
   function seats() {
     const s = Object.assign({}, room.seats);
     for (const [uid, p] of Object.entries(demo.people)) if (p.seat && !s[p.seat]) s[p.seat] = uid;
@@ -181,6 +210,7 @@
     const P = people(), S = seats(), out = {};
     for (const [uid, p] of Object.entries(P)) if (p && p.name) out[uid] = Object.assign({}, p, { seat: null });
     for (const [sid, uid] of Object.entries(S)) if (out[uid] && LAY.byId[sid]) out[uid].seat = sid;
+    for (const p of Object.values(out)) if (p.staffSeat) p.seat = p.staffSeat;
     return out;
   }
 
@@ -203,7 +233,7 @@
       }
     }
     $('seatCount').textContent = `${taken}/${Object.keys(seatEls).length}`;
-    const list = Object.values(P).filter((p) => p && p.name);
+    const list = Object.values(P).filter((p) => p && p.name && !p.staff);
     setStat('stTotal', list.length); setStat('stDs', list.filter((p) => p.track !== 'cyber').length); setStat('stCy', list.filter((p) => p.track === 'cyber').length);
     setState(list.length);
 
@@ -274,7 +304,11 @@
     if (!ev || !ev.uid) return;
     const key = ev.id || (ev.uid + ev.type + ev.ts + ev.text);
     if (seenEv.has(key)) return; seenEv.add(key);
-    const P = people(), p = P[ev.uid] || { name: ev.name };
+    const P = people();
+    // the event can arrive a moment before the room update that carries the person's profile
+    // (track, look): wait for it briefly so toasts and the welcome show the right track colour
+    if (!P[ev.uid] && (ev._wait || 0) < 6) { seenEv.delete(key); setTimeout(() => onEvent(Object.assign({}, ev, { _wait: (ev._wait || 0) + 1 })), 250); return; }
+    const p = P[ev.uid] || { name: ev.name };
     const nm = U.firstName(p.name || ev.name || '');
     const tr = trackOf(p);
     if (ev.type === 'join') {
@@ -374,24 +408,36 @@
     const style = f ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit']); const w = PX.WARDROBE[style];
     return PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] });
   }
+  // Demo people: the real roster first (in random order), then made-up names
+  let rosterBag = [];
+  function demoPerson(n) {
+    const R = Array.isArray(CFG.roster) ? CFG.roster : [];
+    if (n === 0) rosterBag = R.slice().sort(() => Math.random() - .5);
+    const r = rosterBag.pop();
+    if (r) {
+      const style = r.outfit || (r.g === 'f' ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit'])), w = PX.WARDROBE[style] || PX.WARDROBE.dishdasha;
+      return { name: r.ar || r.name, track: r.track, look: PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] }), seat: null };
+    }
+    const f = demoGender();
+    return { name: demoName(f), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: null };
+  }
   function toggleDemo() {
     demo.on = !demo.on; badge();
     clearInterval(demo.timer); clearInterval(demo.shoutTimer);
     if (!demo.on) { demo.people = {}; render(); return; }
     nameBag.m = null; nameBag.f = null;
     const free = U.seatIds().filter((s) => !room.seats[s]).sort(() => Math.random() - .5);
-    const total = +(params.get('n') || 18);
+    const total = +(params.get('n') || ((CFG.roster || []).length || 18));
     let n = 0;
     const add = () => {
       if (n >= total || !free.length) return clearInterval(demo.timer);
-      const f = demoGender(), id = 'demo' + n++;
-      const p = { name: demoName(f), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: null };
+      const id = 'demo' + n; const p = demoPerson(n++);
       demo.people[id] = p; render();
       onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j' });
       const seat = free.pop();
       setTimeout(() => { if (!demo.people[id]) return; p.seat = seat; render(); onEvent({ uid: id, type: 'seat', name: p.name, text: seat, id: id + 's' }); }, 3500);
     };
-    if (params.has('fast')) { while (n < total && free.length) { const f = demoGender(), id = 'demo' + n++; demo.people[id] = { name: demoName(f), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: free.pop() }; } render(); }
+    if (params.has('fast')) { while (n < total && free.length) { const id = 'demo' + n; const p = demoPerson(n++); p.seat = free.pop(); demo.people[id] = p; } render(); }
     else demo.timer = setInterval(add, 2200);
     let k = 0;
     demo.shoutTimer = setInterval(() => {
@@ -450,12 +496,12 @@
   Director.onChange((st) => { sceneLabel(st); requestAnimationFrame(insets); });
   sceneLabel(Director.state);
   boot(); topbar(); dayStrip(); buildSeats(); setState(0); hero(); ticker(); admin(); refloat();
-  addEventListener('resize', () => requestAnimationFrame(insets));
+  addEventListener('resize', () => requestAnimationFrame(() => { insets(); fitHero(); }));
   setTimeout(insets, 50);
   try { drawQR(); } catch (e) { console.error(e); }
   Store.on('room', (st) => { room = st; render(); });
   Store.on('event', onEvent);
-  Store.init().then(() => { badge(); render(); }).catch((e) => { console.error(e); badge(); });
+  Store.init().then(() => { badge(); render(); Store.announceScreen(); }).catch((e) => { console.error(e); badge(); });
   if (params.has('demo')) setTimeout(toggleDemo, params.has('fast') ? 100 : 3000);
   if (params.has('finale')) setTimeout(toggleFinale, params.has('fast') ? 1500 : 4000);
   window.HuddleScreen = { toggleFinale, toggleDemo, get state() { return state; } };

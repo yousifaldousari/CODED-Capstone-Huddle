@@ -16,7 +16,7 @@
   // tiny seeded random so the static art is the same on every load
   let seed = 7; const R = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  let L, BW, BH, display, dctx, buf, b, floorL, lightL, bgL, screenL, screenBox = null;
+  let L, BW, BH, display, dctx, buf, b, floorL, lightL, bgL, screenBox = null;
   const rowL = [];
   let scale = 4, ox = 0, oy = 0, dpr = 1, lastW = 0, lastH = 0, remPx = 16;
   let insets = { l: 0, t: 0, r: 0, b: 0 };
@@ -31,7 +31,16 @@
 
   function drawFloorTile(x, c, r, ch) {
     const px = c * TS, py = TOP + r * TS;
-    if (ch === ',') { rect(x, '#1b2a50', px, py, TS, TS); if ((c + r) % 2) rect(x, '#1e2e56', px + 4, py + 4, 8, 8); return; }
+    if (ch === ',') { // carpet: a soft navy rug with a purple/blue border and a quiet diamond weave
+      const n = (dc, dr) => L.at(c + dc, r + dr) === ',';
+      rect(x, '#2b2a63', px, py, TS, TS);
+      for (let i = 0; i < TS; i += 4) for (let j = 0; j < TS; j += 4) if (((i + j) / 4) % 2 === 0) rect(x, '#312f6e', px + i + 1, py + j + 1, 2, 2);
+      if (!n(0, -1)) { rect(x, '#7d4fb0', px, py, TS, 2); rect(x, '#3d3a80', px, py + 3, TS, 1); }
+      if (!n(0, 1)) { rect(x, '#3b4fc9', px, py + TS - 2, TS, 2); rect(x, '#3d3a80', px, py + TS - 4, TS, 1); }
+      if (!n(-1, 0)) { rect(x, '#7d4fb0', px, py, 2, TS); rect(x, '#3d3a80', px + 3, py + (n(0, -1) ? 0 : 3), 1, TS - (n(0, -1) ? 0 : 3) - (n(0, 1) ? 0 : 3)); }
+      if (!n(1, 0)) { rect(x, '#3b4fc9', px + TS - 2, py, 2, TS); rect(x, '#3d3a80', px + TS - 4, py + (n(0, -1) ? 0 : 3), 1, TS - (n(0, -1) ? 0 : 3) - (n(0, 1) ? 0 : 3)); }
+      return;
+    }
     if (ch === '~') {
       rect(x, '#5d3530', px, py, TS, TS);
       // sadu-style band: red triangles and white dots
@@ -86,6 +95,20 @@
 
   function drawWindows(x) {
     runs('W').forEach((u, i) => {
+      if (u.r1 > u.r0 && u.c1 === u.c0) { // a glass wall seen from above (side wall): frame, glass, mullions, night outside
+        const side = L.walkable(u.c0 + 1, u.r0 + 1) || L.at(u.c0 + 1, u.r0 + 1) !== '#' ? 'left' : 'right';
+        const x0 = u.c0 * TS, y0 = TOP + u.r0 * TS, w = TS, h = (u.r1 - u.r0 + 1) * TS;
+        rect(x, '#0a1020', x0, y0, w, h);                                  // outside: night
+        for (let k = 0; k < h / 5; k++) rect(x, 'rgba(255,255,255,.55)', x0 + 1 + Math.floor(R() * 5), y0 + Math.floor(R() * h), 1, 1);
+        const gx = side === 'left' ? x0 + 7 : x0 + 3;                        // glass pane, 6 px thick
+        rect(x, '#2b4a78', gx, y0, 6, h);
+        rect(x, 'rgba(98,255,229,.28)', gx + 1, y0, 1, h);
+        rect(x, 'rgba(255,255,255,.18)', gx + 4, y0, 1, h);
+        for (let yy = y0; yy < y0 + h; yy += TS * 2) rect(x, '#5b6a96', gx - 1, yy, 8, 2); // mullions
+        rect(x, '#5b6a96', gx - 1, y0 + h - 2, 8, 2);
+        rect(x, '#33467a', side === 'left' ? gx + 6 : gx - 1, y0, 1, h);     // sill on the room side
+        return;
+      }
       const f = runBox(u, 1);
       rect(x, '#0a1020', f.x - 1, f.y - 1, f.w + 2, f.h + 2);
       for (let yy = 0; yy < f.h; yy++) { const t = yy / f.h; x.fillStyle = `rgb(${Math.round(16 + 70 * t)},${Math.round(24 + 30 * t)},${Math.round(58 + 30 * t)})`; x.fillRect(f.x, f.y + yy, f.w, 1); }
@@ -115,12 +138,18 @@
     });
   }
   function drawScreen(x) {
+    // A wall-mounted TV on the screen wall. The bezel is pixel art; what it shows is drawn
+    // crisp at display resolution in hud() (see drawScreenContent) so it reads from the back.
     const u = runs('S')[0]; if (!u) return;
-    const f = runBox(u, 1);
-    rect(x, '#62FFE5', f.x - 1, f.y - 1, f.w + 2, f.h + 2);
-    rect(x, '#0b1230', f.x, f.y, f.w, f.h);
-    screenBox = { x: f.x + 2, y: f.y + 2, w: f.w - 4, h: f.h - 4 };
-    rect(x, '#0a1020', f.x + f.w / 2 - 1, f.y + f.h + 1, 2, 2);
+    const runW = (u.c1 - u.c0 + 1) * TS, w = Math.min(runW - TS, 14 * TS), x0 = u.c0 * TS + Math.round((runW - w) / 2);
+    const bottomWall = u.r0 === L.rows - 1 || isWallish(L.at(u.c0, u.r1 + 1)) || u.r1 + 1 >= L.rows;
+    const h = 20, y0 = bottomWall ? TOP + u.r0 * TS - 5 : TOP + u.r0 * TS + 2;
+    rect(x, 'rgba(0,0,0,.35)', x0 - 1, y0 + 2, w + 3, h);                 // shadow on the wall
+    rect(x, '#05080f', x0 - 2, y0 - 2, w + 4, h + 4);                     // bezel
+    rect(x, '#1b2236', x0 - 2, y0 - 2, w + 4, 1);
+    rect(x, '#0b1230', x0, y0, w, h);                                     // panel (content is drawn on top)
+    rect(x, '#62FFE5', x0 + w / 2 - 1, y0 + h + 1, 2, 1);                 // power led
+    screenBox = { x: x0, y: y0, w, h };
   }
   function drawDoor(x) {
     L.doors.forEach(({ c, r }) => {
@@ -145,17 +174,16 @@
     rect(x, '#9aa3bd', px, py + 12, TS, 3); rect(x, '#6f7896', px, py + 15, TS, 1);
     if (left) { rect(x, '#9aa3bd', px, top, 1, py + 15 - top); }
     if (right) { rect(x, '#6f7896', px + TS - 1, top, 1, py + 15 - top); }
-    if (seatBelow) {
-      // monitor seen from behind (the person faces it, away from us)
+    if (seatAbove && !seatBelow) {
+      // the person above faces down towards us, so we see the back of their monitor
       rect(x, '#0b1230', px + 3, top + 1, 10, 7); rect(x, '#1b2a50', px + 4, top + 2, 8, 5);
       rect(x, '#0b1230', px + 7, top + 8, 2, 2); rect(x, '#62FFE5', px + 3, top, 10, 1);
-      rect(x, '#3d4878', px + 2, py + 10, 12, 1); // keyboard edge
     } else {
-      // laptop facing us: a screen full of "code"
+      // the person below has their back to us, so their screen faces us: "code"
       rect(x, '#0b1230', px + 3, top + 1, 10, 7);
       const cc = ['#62FFE5', '#C466EF', '#8FA0FF'];
       for (let k = 0; k < 3; k++) rect(x, cc[(c + k) % 3], px + 4, top + 2 + k * 2, 3 + ((c * 7 + k * 3) % 6), 1);
-      rect(x, '#9aa3bd', px + 2, top + 8, 12, 2);
+      rect(x, '#0b1230', px + 7, top + 8, 2, 1); rect(x, '#9aa3bd', px + 4, top + 9, 8, 1);
     }
     if (R() < .25) { rect(x, '#e9e2d0', px + 13, py + 8, 2, 3); rect(x, '#7a4a3e', px + 13, py + 8, 2, 1); } // karak cup
   }
@@ -205,7 +233,22 @@
     if (l) rect(x, '#24304e', px, py + 2, 3, 12); if (rr) rect(x, '#24304e', px + TS - 3, py + 2, 3, 12);
     if (!l && !rr) rect(x, '#C466EF', px + 6, py + 4, 4, 3); // cushion
   }
-  function propTable(x, c, r, oyR) { const px = c * TS, py = TOP + r * TS - oyR; rect(x, '#7a5a3a', px, py + 2, TS, 10); rect(x, '#946e48', px, py + 2, TS, 1); rect(x, '#5e4228', px, py + 12, TS, 3); }
+  // instructor table: one long desk; runs vertically along a wall (or horizontally) without seams
+  function propTable(x, c, r, oyR) {
+    const px = c * TS, py = TOP + r * TS - oyR;
+    const up = L.at(c, r - 1) === 'T', dn = L.at(c, r + 1) === 'T', lf = L.at(c - 1, r) === 'T', rt = L.at(c + 1, r) === 'T';
+    if (up || dn) { // vertical desk, 12 px wide, seen from above with its front (south) edge on the last tile
+      const x0 = px + 2, w = 12, y0 = up ? py : py + 2, y1 = dn ? py + TS : py + 12;
+      rect(x, '#7a5a3a', x0, y0, w, y1 - y0);
+      rect(x, '#946e48', x0, y0, 1, y1 - y0); rect(x, '#5e4228', x0 + w - 1, y0, 1, y1 - y0);
+      if (!up) rect(x, '#946e48', x0, y0, w, 1);
+      if (!dn) { rect(x, '#5e4228', x0, py + 12, w, 3); rect(x, '#46311e', x0, py + 15, w, 1); }
+      if ((r * 5 + c) % 3 === 0) { rect(x, '#e9e2d0', x0 + 3, py + 4, 5, 6); rect(x, '#c9cfdf', x0 + 4, py + 5, 3, 1); rect(x, '#c9cfdf', x0 + 4, py + 7, 3, 1); } // papers
+      return;
+    }
+    rect(x, '#7a5a3a', px, py + 2, TS, 10); rect(x, '#946e48', px, py + 2, TS, 1); rect(x, '#5e4228', px, py + 12, TS, 3);
+    if (!lf) rect(x, '#946e48', px, py + 2, 1, 13); if (!rt) rect(x, '#46311e', px + TS - 1, py + 2, 1, 13);
+  }
   function propColumn(x, c, r, oyR) { const px = c * TS, py = TOP + r * TS - oyR; rect(x, '#3d4878', px + 2, py - 14, 12, 29); rect(x, '#4d5a8c', px + 2, py - 14, 3, 29); rect(x, '#2a3158', px + 11, py - 14, 3, 29); }
 
   function buildStatic() {
@@ -243,7 +286,7 @@
     lx.globalCompositeOperation = 'lighter';
     const g1 = (gx, gy, rr, col) => { const g = lx.createRadialGradient(gx, gy, 0, gx, gy, rr); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(gx - rr, gy - rr, rr * 2, rr * 2); };
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (L.at(c, r) === 'D') g1(c * TS + 8, TOP + r * TS + 5, 10, 'rgba(98,255,229,.10)');
-    if (screenBox) g1(screenBox.x + screenBox.w / 2, screenBox.y + screenBox.h, screenBox.w * .6, 'rgba(98,255,229,.14)');
+    if (screenBox) g1(screenBox.x + screenBox.w / 2, screenBox.y + screenBox.h / 2, screenBox.w * .45, 'rgba(98,255,229,.12)');
     // spots
     coffeeSpots = []; loungeSpots = [];
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
@@ -251,25 +294,23 @@
       const near = (k) => [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([a, z]) => L.at(c + a, r + z) === k);
       if (near('C') || near('c')) coffeeSpots.push([c, r]);
       // lounge: floor tiles not next to a seat row
-      if (!near('h') && !near('D')) loungeSpots.push([c, r]);
+      if (!near('h') && !near('D') && !near('S') && !near('T')) loungeSpots.push([c, r]);
     }
     if (!coffeeSpots.length) coffeeSpots = loungeSpots.slice();
-    setScreenText(screenTextRaw);
   }
 
-  // The front screen shows the current hero line as scrolling pixel text
-  let screenTextRaw = 'CAPSTONE WEEK', screenW = 0;
-  function setScreenText(t) {
+  // The front screen shows the current hero line (English + Arabic), cross-fading when it changes
+  let screenTextRaw = 'CAPSTONE WEEK', screenNow = { en: 'Capstone Week', ar: CFG.eventTitleAr || '', t: -9 }, screenPrev = null;
+  function setScreenText(t, ar) {
     screenTextRaw = String(t || '');
-    if (!screenBox) return;
-    const s = ('  ' + screenTextRaw.toUpperCase().replace(/[^A-Z0-9 .:!\-/&_>]/g, ' ').replace(/\s+/g, ' ').trim() + '   ');
-    screenW = PX.textWidth(s, 1) + 6;
-    let sx; [screenL, sx] = mk(screenW, 5);
-    PX.drawText(sx, s, 0, 0, '#62FFE5', 1);
+    const en = screenTextRaw.trim(), a = String(ar || '').trim();
+    if (en === screenNow.en && a === screenNow.ar) return;
+    screenPrev = screenNow; screenNow = { en, ar: a, t: T };
   }
 
   // ------------------------------------------------------------ PEOPLE
-  const seatOf = (id) => (id && L.byId[id]) || null;
+  const seatOf = (id) => (id && typeof id === 'object' ? id : (id && L.byId[id]) || null);
+  function seatTile(c, r) { for (const ch of chars.values()) if (ch.seat && ch.seat.c === c && ch.seat.r === r) return true; return false; }
   function seatedAt(c, r) { for (const ch of chars.values()) if (ch.seat && ch.seat.c === c && ch.seat.r === r && ch.state === 'seated') return true; return false; }
   function place(ch, c, r) { ch.c = c; ch.r = r; ch.x = tx(c); ch.y = ty(r); }
   function walkTo(ch, goal, next) {
@@ -292,7 +333,7 @@
       const seat = seatOf(p.seat);
       let ch = chars.get(id);
       if (!ch) {
-        ch = { id, name: p.name, track: p.track, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: rnd(36, 42) };
+        ch = { id, name: p.name, track: p.track, roam: !!p.roam, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: rnd(36, 42) };
         chars.set(id, ch);
         if (opts.arrive) { ch.state = 'pending'; }
         else if (seat) { place(ch, seat.c, seat.r); ch.state = 'seated'; }
@@ -320,7 +361,7 @@
     if (kind === 'friend' && friend && friend.seat) {
       // stand on the closest free tile next to the friend
       const f = friend.seat;
-      const near = L.path([f.c, f.r], (c, r) => L.walkable(c, r) && !(c === f.c && r === f.r) && !(L.at(c, r) === 'h' && seatedAt(c, r)) && !(c === ch.c && r === ch.r));
+      const near = L.path([f.c, f.r], (c, r) => L.walkable(c, r) && L.at(c, r) !== 'h' && !(c === f.c && r === f.r) && !seatTile(c, r) && !(c === ch.c && r === ch.r));
       if (!near || !near.length) return;
       const [gc, gr] = near[near.length - 1];
       walkTo(ch, atTile(gc, gr), 'away'); ch.face = f.c > gc ? 'right' : f.c < gc ? 'left' : f.r > gr ? 'down' : 'up';
@@ -337,6 +378,32 @@
     if (a && z && a.state === 'seated' && z.seat) outing(a, 'friend', z);
   }
 
+  // The OG (staff with roam: true) walks desk to desk: «شلون الأمور؟» … and they answer
+  const OG = (global.HUDDLE_MESSAGES && global.HUDDLE_MESSAGES.og) || { any: ['شلون الأمور؟'], m: [], f: [], replies: ['الحمدلله تمام 👍'] };
+  function rounds(ch, dt) {
+    ch.timer -= dt;
+    if (ch.state === 'checkin') {
+      const t = chars.get(ch.target);
+      if (t && !ch.replied && ch.timer < 2.6) { ch.replied = true; say(t.id, pick(OG.replies), 3.2); }
+      if (ch.timer <= 0) { ch.state = 'idle'; ch.timer = rnd(1.5, 4); }
+      return;
+    }
+    if (ch.timer > 0) return;
+    const seated = [...chars.values()].filter((c) => c.state === 'seated' && c.track !== 'staff' && c.seat && !c.seat.staff);
+    if (!seated.length) { ch.timer = rnd(4, 8); const s = pick(loungeSpots); if (s) walkTo(ch, atTile(s[0], s[1]), 'idle'); return; }
+    ch.visited = ch.visited || {};
+    seated.sort((a, z) => (ch.visited[a.id] || 0) - (ch.visited[z.id] || 0) || Math.random() - .5);
+    const t = seated[0], f = t.seat;
+    // stand beside the pod, level with the person (never squeezed against a wall)
+    const ok = (c, r) => L.walkable(c, r) && L.at(c, r) !== 'h' && !seatTile(c, r) && !(c === f.c && r === f.r) && !'#WSB'.includes(L.at(c, r - 1)) && !'#WSB'.includes(L.at(c, r + 1));
+    const near = L.path([f.c, f.r], (c, r) => ok(c, r) && r === f.r) || L.path([f.c, f.r], ok);
+    ch.visited[t.id] = T;
+    if (!near || !near.length) { ch.timer = 1; return; }
+    const [gc, gr] = near[near.length - 1];
+    walkTo(ch, atTile(gc, gr), 'checkin');
+    ch.face = f.c > gc ? 'right' : f.c < gc ? 'left' : f.r > gr ? 'down' : 'up';
+    ch.target = t.id; ch.replied = false; ch.timer = 0; ch.asked = false;
+  }
   function updateChar(ch, dt) {
     if (ch.glow > 0) ch.glow -= dt;
     if (ch.state === 'pending') return;
@@ -346,7 +413,14 @@
       const dx = gx - ch.x, dy = gy - ch.y, dist = Math.hypot(dx, dy), step = ch.v * dt;
       if (dist <= step) {
         ch.x = gx; ch.y = gy; ch.c = c; ch.r = r; ch.path.shift();
-        if (!ch.path.length) { ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; } }
+        if (!ch.path.length) {
+          ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; }
+          if (ch.state === 'checkin') {
+            const t = chars.get(ch.target); ch.dir = ch.face || 'down';
+            if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const pool = OG.any.concat(fem ? OG.f : OG.m); say(ch.id, pick(pool), 3.4); ch.timer = 5.2; }
+            else { ch.state = 'idle'; ch.timer = .5; }
+          }
+        }
       } else {
         ch.x += dx / dist * step; ch.y += dy / dist * step;
         ch.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -355,6 +429,7 @@
       return;
     }
     if (ch.state === 'away') { ch.dir = ch.face || 'up'; ch.timer -= dt; if (ch.timer <= 0) goSit(ch); return; }
+    if (ch.roam && (ch.state === 'idle' || ch.state === 'checkin')) { rounds(ch, dt); return; }
     if (ch.state === 'idle') {
       ch.timer -= dt;
       if (ch.timer <= 0) { ch.timer = rnd(4, 9); const s = pick(loungeSpots); if (s) walkTo(ch, atTile(s[0], s[1]), 'idle'); }
@@ -388,9 +463,10 @@
     const seated = ch.state === 'seated' && ch.seat;
     if (!seated) { PX.drawChar(b, ch.look, ch.dir, ch.state === 'walk' ? [0, 1, 0, 2][Math.floor(ch.anim) % 4] : 0, ch.x, ch.y, 1); return; }
     const s = ch.seat, talking = ch.bubble && ch.bubble.until > T;
+    if (s.staff) { drawStaff(ch, s, talking); return; }
     const bob = Math.sin(T * 9 + ch.phase) > .8 ? -1 : 0; // typing
     const face = talking ? 'down' : s.face;
-    const fx = tx(s.c), fy = TOP + s.r * TS + (s.face === 'up' ? 16 : 19) + (talking ? 0 : bob);
+    const fx = tx(s.c), fy = seatFeet(s) + (talking ? 0 : bob);
     PX.drawChar(b, ch.look, face, 0, fx, fy, 1);
     if (s.face === 'up') { // chair back in front of the person
       const col = (CFG.tracks[ch.track] || CFG.tracks.ds).color, px = s.c * TS, py = TOP + s.r * TS;
@@ -398,16 +474,33 @@
       rect(b, '#1a1f38', px + 5, py + 14, 6, 2);
     }
   }
+  const seatFeet = (s) => TOP + s.r * TS + (s.staff ? 15 : s.face === 'up' ? 16 : 19);
+  // Instructors: on a chair behind the long desk, side-on, with a laptop open in front of them
+  function drawStaff(ch, s, talking) {
+    drawStaffDesk(s, false);
+    const dir = s.face === 'left' ? -1 : 1;
+    PX.drawChar(b, ch.look, talking ? 'down' : s.face, 0, tx(s.c) + dir, seatFeet(s), 1);
+    drawStaffChairBack(s);
+  }
+  function drawStaffChairBack(s) {
+    const px = s.c * TS, py = TOP + s.r * TS, dir = s.face === 'left' ? -1 : 1, cx = dir > 0 ? px + 1 : px + TS - 5, chair = '#3d4878';
+    rect(b, chair, cx, py - 2, 4, 13); rect(b, PX.shade(chair, .2), cx, py - 2, 4, 1); rect(b, PX.shade(chair, -.3), cx + (dir > 0 ? 0 : 3), py - 1, 1, 12);
+    rect(b, '#1a1f38', px + 7, py + 12, 2, 3);
+  }
+  function drawStaffDesk(s, empty) {
+    const px = s.c * TS, py = TOP + s.r * TS, dir = s.face === 'left' ? -1 : 1, desk = (s.c + dir) * TS;
+    const lx = dir > 0 ? desk + 3 : desk + 4;
+    rect(b, '#c9cfdf', lx, py + 6, 8, 5); rect(b, '#9aa3bd', lx, py + 10, 8, 1);                 // laptop base
+    rect(b, '#0b1230', dir > 0 ? lx + 7 : lx, py + 2, 2, 9); rect(b, '#62FFE5', dir > 0 ? lx + 7 : lx + 1, py + 3, 1, 7); // lid, screen lit towards them
+    rect(b, '#e9e2d0', dir > 0 ? lx + 1 : lx + 5, py + 12, 2, 3); rect(b, '#7a4a3e', dir > 0 ? lx + 1 : lx + 5, py + 12, 2, 1); // karak
+    rect(b, 'rgba(0,0,0,.3)', px + 2, py + 14, 12, 2);
+    rect(b, PX.shade('#3d4878', -.25), px + 3, py + 9, 10, 3);                                       // seat
+    if (empty) drawStaffChairBack(s);
+  }
 
   function render() {
     if (display.width !== lastW || display.height !== lastH) resize();
     b.drawImage(floorL, 0, 0);
-    if (screenL && screenBox) {
-      const sb = screenBox; b.save(); b.beginPath(); b.rect(sb.x, sb.y, sb.w, sb.h); b.clip();
-      const off = Math.floor((T * 14) % screenW), yy = sb.y + Math.floor((sb.h - 5) / 2);
-      b.drawImage(screenL, sb.x - off, yy); b.drawImage(screenL, sb.x - off + screenW, yy);
-      b.restore();
-    }
     // people grouped by tile row, drawn between the row prop layers
     order.length = 0;
     for (const ch of chars.values()) if (ch.state !== 'pending') order.push(ch);
@@ -416,7 +509,9 @@
     for (let r = 0; r < L.rows; r++) {
       if (rowL[r]) b.drawImage(rowL[r], 0, TOP + (r - 2) * TS);
       // taken chairs show the track colour even when the person is away
-      for (const ch of chars.values()) if (ch.seat && ch.seat.r === r && ch.state !== 'seated' && ch.state !== 'pending') propChair(b, ch.seat.c, r, 0, PX.shade((CFG.tracks[ch.track] || CFG.tracks.ds).color, -.35));
+      for (const ch of chars.values()) if (ch.seat && ch.seat.r === r && ch.state !== 'seated' && ch.state !== 'pending') {
+        if (ch.seat.staff) drawStaffDesk(ch.seat, true); else propChair(b, ch.seat.c, r, 0, PX.shade((CFG.tracks[ch.track] || CFG.tracks.ds).color, -.35));
+      }
       const rowBottom = TOP + (r + 1) * TS;
       while (k < order.length && (order[k].state === 'seated' && order[k].seat ? order[k].seat.r <= r : order[k].y <= rowBottom)) drawPerson(order[k++]);
     }
@@ -436,19 +531,77 @@
     hud();
   }
 
+  // Where a person's name tag goes: above the head, or under the chair for people with their
+  // back to us (keeps the middle of each pod clear). Neighbouring seats are staggered.
+  function tagSpot(ch) {
+    const seated = ch.state === 'seated' && ch.seat;
+    if (!seated) return { y: ch.y - PX.H, below: false, lvl: 0, head: ch.y - PX.H };
+    const s = ch.seat, head = seatFeet(s) - PX.H;
+    if (s.staff) return { y: head, below: false, lvl: 0, head };
+    let k = 0; while (L.at(s.c - 1 - k, s.r) === 'h') k++;
+    if (s.face === 'up') return { y: TOP + s.r * TS + TS, below: true, lvl: k % 2, head };
+    return { y: head, below: false, lvl: k % 2, head };
+  }
+
   function hud() {
     const H = global.HuddleHUD; if (!H) return;
-    const fs = Math.max(12, remPx * 1.05), maxW = TS * 2 * scale - 6;
+    drawScreenContent(H);
+    const fs = Math.max(12, remPx * 1.1), maxW = TS * 2.3 * scale;
+    // seated tags are fixed; tags of people walking about step up until they clear every other tag
+    const ph = fs * 1.5, gap = ph * 1.06, placed = [], pos = new Map();
+    const tagW = (ch) => { const l = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name; dctx.font = `700 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`; return Math.min(dctx.measureText(l).width + fs * 1.4, ch.track === 'staff' ? maxW * 2 : maxW); };
+    const hits = (x, y, w) => placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 2 && Math.abs(p.y - y) < ph + 1);
+    const walkers = [];
     for (const ch of order) {
-      const seated = ch.state === 'seated' && ch.seat;
-      const headY = seated ? TOP + ch.seat.r * TS + (ch.seat.face === 'up' ? 16 : 19) - 24 : ch.y - 24;
-      const lvl = seated && ch.seat.n % 2 === 0 ? 1 : 0;
-      const sx = ox + ch.x * scale, ph = fs * 1.5;
-      const sy = oy + headY * scale - ph * .55 - lvl * ph * 1.08;
-      const label = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name;
-      H.tag(dctx, sx, sy, fs, label, (CFG.tracks[ch.track] || {}).color || '#62FFE5', maxW);
-      if (ch.bubble && ch.bubble.until > T) H.bubble(dctx, sx, sy - ph / 2 - fs * .15, fs * 1.15, ch.bubble.text, H.bubbleAlpha(ch.bubble, T), scale * 70);
+      const t = tagSpot(ch), sx = ox + ch.x * scale;
+      const sy = t.below ? oy + t.y * scale + ph * .6 + t.lvl * gap : oy + t.y * scale - ph * .55 - t.lvl * gap;
+      if (ch.state === 'seated' && ch.seat) { placed.push({ x: sx, y: sy, w: tagW(ch) }); pos.set(ch, sy); } else walkers.push([ch, sx, sy]);
     }
+    walkers.sort((a, z) => z[0].y - a[0].y).forEach(([ch, sx, sy]) => { const w = tagW(ch); for (let k = 0; k < 2 && hits(sx, sy, w); k++) sy -= ph + 3; placed.push({ x: sx, y: sy, w }); pos.set(ch, sy); });
+    for (const ch of order) {
+      const t = tagSpot(ch), sx = ox + ch.x * scale, sy = pos.get(ch);
+      const label = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name;
+      H.tag(dctx, sx, sy, fs, label, (CFG.tracks[ch.track] || {}).color || '#62FFE5', ch.track === 'staff' ? maxW * 2 : maxW);
+      if (ch.bubble && ch.bubble.until > T) {
+        const tip = t.below ? oy + t.head * scale - fs * .1 : sy - ph / 2 - fs * .15;
+        H.bubble(dctx, sx, tip, fs * 1.15, ch.bubble.text, H.bubbleAlpha(ch.bubble, T), scale * 70);
+      }
+    }
+  }
+
+  // The wall TV: crisp text at display resolution inside the pixel bezel
+  function drawScreenContent(H) {
+    if (!screenBox) return;
+    const sb = screenBox, X = ox + sb.x * scale, Y = oy + sb.y * scale, W = sb.w * scale, Hh = sb.h * scale;
+    const x = dctx; x.save();
+    x.beginPath(); x.rect(X, Y, W, Hh); x.clip();
+    const g = x.createLinearGradient(X, Y, X + W, Y + Hh); g.addColorStop(0, '#14243F'); g.addColorStop(1, '#0b1230'); x.fillStyle = g; x.fillRect(X, Y, W, Hh);
+    const gb = x.createLinearGradient(X, 0, X + W, 0); gb.addColorStop(0, '#C466EF'); gb.addColorStop(1, '#2D4BFD'); x.fillStyle = gb; x.fillRect(X, Y + Hh - Math.max(2, Hh * .05), W, Math.max(2, Hh * .05));
+    // left: brand block
+    const pad = Hh * .16, bfs = Hh * .2;
+    x.textBaseline = 'middle'; x.textAlign = 'left'; x.direction = 'ltr';
+    x.font = `800 ${bfs}px "JetBrains Mono", monospace`; x.fillStyle = '#62FFE5'; x.fillText('</> CODED', X + pad, Y + Hh * .34);
+    x.font = `700 ${bfs * .85}px "Plus Jakarta Sans", sans-serif`; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText((CFG.eventTitle || 'Capstone Week').toUpperCase(), X + pad, Y + Hh * .62);
+    const brandW = Math.max(x.measureText((CFG.eventTitle || '').toUpperCase()).width, bfs * 5.6) + pad * 2;
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(X + brandW, Y + pad, Math.max(1, Hh * .02), Hh - pad * 2);
+    // live dot
+    const on = Math.sin(T * 4) > -.2; x.fillStyle = on ? '#F72961' : 'rgba(247,41,97,.35)'; x.beginPath(); x.arc(X + W - pad - bfs * .3, Y + pad + bfs * .3, bfs * .28, 0, 6.283); x.fill();
+    // right: the message, fading between lines
+    const cx = X + brandW + (W - brandW) / 2, mw = W - brandW - pad * 3;
+    const draw = (m, a) => {
+      if (!m || a <= 0) return; x.globalAlpha = a; x.textAlign = 'center';
+      const hasAr = !!m.ar; let efs = Hh * (hasAr ? .3 : .38);
+      x.font = `800 ${efs}px "Plus Jakarta Sans", sans-serif`;
+      const ew = x.measureText(m.en).width; if (ew > mw) { efs = Math.max(Hh * .22, efs * mw / ew); x.font = `800 ${efs}px "Plus Jakarta Sans", sans-serif`; }
+      x.fillStyle = '#fff'; x.direction = 'ltr';
+      x.fillText(H.fit(x, m.en, mw), cx, Y + Hh * (hasAr ? .33 : .47));
+      if (hasAr) { x.font = `700 ${efs * .9}px "Tajawal", "Reem Kufi", sans-serif`; x.fillStyle = '#62FFE5'; x.direction = 'rtl'; x.fillText(H.fit(x, m.ar, mw), cx, Y + Hh * .68); x.direction = 'ltr'; }
+    };
+    const k = Math.min(1, (T - screenNow.t) / .5);
+    draw(screenPrev, 1 - k); draw(screenNow, k);
+    x.globalAlpha = 1;
+    x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(X, Y, W, Hh * .42); // glass sheen
+    x.restore();
   }
 
   function update(dt) {
@@ -458,7 +611,7 @@
     // newcomers walk in through the door while the classroom is on screen
     if (active) {
       pendingT -= dt;
-      if (pendingT <= 0) { for (const ch of chars.values()) if (ch.state === 'pending') { enter(ch); pendingT = .9; break; } }
+      if (pendingT <= 0) { for (const ch of chars.values()) if (ch.state === 'pending') { enter(ch); pendingT = .5; break; } }
     }
     // now and then a few people get up for karak or to visit a friend
     nextOuting -= dt;
@@ -468,7 +621,10 @@
       const n = Math.min(seated.length, 1 + Math.floor(Math.random() * 3));
       for (let i = 0; i < n; i++) {
         const ch = seated.splice(Math.floor(Math.random() * seated.length), 1)[0];
-        if (Math.random() < .55 || !seated.length) outing(ch, 'coffee'); else outing(ch, 'friend', pick(seated));
+        const studs = seated.filter((c) => c.track !== 'staff');
+        // instructors only leave the desk to visit a pod; students get karak or visit a classmate
+        if (ch.track === 'staff') { if (studs.length) outing(ch, 'friend', pick(studs)); }
+        else if (Math.random() < .55 || !studs.length) outing(ch, 'coffee'); else outing(ch, 'friend', pick(studs));
       }
     }
   }

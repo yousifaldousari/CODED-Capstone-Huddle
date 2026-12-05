@@ -26,7 +26,7 @@
     <!-- ============ LOGIN ============ -->
     <section class="screen-s" id="sLogin">
       <h1 class="title ar" lang="ar">أسبوع المشروع النهائي</h1>
-      <p class="subtitle">CAPSTONE WEEK · <span>Data Science × Cybersecurity</span></p>
+      <p class="subtitle">CAPSTONE WEEK <span>· Data Science × Cybersecurity</span></p>
 
       <div class="card glass">
         <div id="loginGoogle">
@@ -47,6 +47,14 @@
     </section>
 
     <!-- ============ BUILD AVATAR ============ -->
+    <section class="screen-s" id="sWho" hidden>
+      <div class="steps-bar"><i class="on"></i><i></i><i></i></div>
+      <h3 class="h">Who are you? <span class="ar" lang="ar">مَن أنتم؟</span></h3>
+      <p class="who-sub">Tap your name · <span class="ar" lang="ar">اضغطوا على اسمكم</span></p>
+      <div id="whoList" class="who-list"></div>
+      <button class="btn ghost" id="btnNotListed">I'm not on the list → <span class="ar" lang="ar">اسمي مو موجود</span></button>
+    </section>
+
     <section class="screen-s" id="sBuild" hidden>
       <div class="steps-bar"><i class="on"></i><i></i><i></i></div>
       <h3 class="h">01 · Build your avatar <span class="ar" lang="ar">تصميم الشخصية</span></h3>
@@ -110,9 +118,9 @@
             <div class="pass-name" id="passName" dir="auto">—</div>
             <div class="pass-track" id="passTrack">—</div>
             <div class="pass-grid">
-              <div><small>SEAT · المقعد</small><b id="passSeat">—</b></div>
-              <div><small>WEEK · الأسبوع</small><b id="passWeek">10/10</b></div>
-              <div><small>GATE · البوابة</small><b>DEMO</b></div>
+              <div><small>SEAT<span class="ar" lang="ar">المقعد</span></small><b id="passSeat">—</b></div>
+              <div><small>WEEK<span class="ar" lang="ar">الأسبوع</span></small><b id="passWeek">10/10</b></div>
+              <div><small>GATE<span class="ar" lang="ar">البوابة</span></small><b>DEMO</b></div>
             </div>
           </div>
         </div>
@@ -140,7 +148,7 @@
         <h4>💌 A message to the cohort <span class="ar" lang="ar">رسالة للدفعة</span></h4>
         <p class="sub">It flies up as a lantern on the big screen. Up to 3. <span class="ar" lang="ar">تطير فانوس على الشاشة، لين ٣ رسائل</span></p>
         <div class="chips small" id="wishStarters"></div>
-        <textarea id="wishIn" rows="2" maxlength="80" dir="auto" placeholder="Write something they'll remember… اكتبوا شي يتذكرونه"></textarea>
+        <textarea id="wishIn" rows="2" maxlength="80" dir="auto" placeholder="Write something they'll remember…&#10;اكتبوا شي يتذكرونه"></textarea>
         <div class="row-end"><span class="count" id="wishLeft">3 left</span><button class="btn primary" id="btnWish">Send to the wall 🏮 <span class="ar" lang="ar">أرسلوها للجدار</span></button></div>
       </div>
 

@@ -214,13 +214,17 @@
       const cx = CROSS_X + rnd(-7, 7);
       c.path = [[cx, 228], [cx, 183], [CROSS_X, 179, 'enter'], [cx, 228], plazaSpot()];
       c.glow = 14;
+      // several people at once (a batch of joins) walk in one after another, not as one blob
+      c.wait = Math.max(0, nextArrive - T); nextArrive = T + c.wait + 1.1;
     } else { const [x, y] = plazaSpot(); c.x = x; c.y = y; }
     chars.set(p.id, c); return c;
   }
   function removeChar(id) { chars.delete(id); }
   function say(id, text, secs) { const c = chars.get(id); if (c) c.bubble = { text, start: T, until: T + (secs || 7) }; }
 
+  let nextArrive = 0;
   function updateChar(c, dt) {
+    if (c.wait > 0) { c.wait -= dt; return; }
     if (c.hidden > 0) { c.hidden -= dt; if (c.hidden <= 0) { burst(c.x, c.y - 30, 22, true); } return; }
     if (c.glow > 0) c.glow -= dt;
     if (c.path.length) {
@@ -363,8 +367,17 @@
   function hud() {
     const fs = Math.max(12, scale * 3.2);
     const list = visibleChars().sort((a, z) => a.y - z.y);
+    const placed = []; // name tags never stack on top of each other: a tag that would collide moves up a step
+    for (const c of list.slice().reverse()) {
+      const sx = ox + c.x * scale; let sy = oy + (c.y - 27) * scale;
+      const label0 = global.HuddleUtil ? global.HuddleUtil.firstName(c.name) : c.name;
+      dctx.font = `700 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
+      const w = dctx.measureText(label0).width + fs * 1.4, ph = fs * 1.5;
+      for (let k = 0; k < 4 && placed.some((p) => Math.abs(p.x - sx) < (p.w + w) / 2 + 2 && Math.abs(p.y - sy) < ph + 2); k++) sy -= ph + 3;
+      placed.push({ x: sx, y: sy, w }); c.tagY = sy;
+    }
     for (const c of list) {
-      const sx = ox + c.x * scale, sy = oy + (c.y - 27) * scale;
+      const sx = ox + c.x * scale, sy = c.tagY;
       const label = global.HuddleUtil ? global.HuddleUtil.firstName(c.name) : c.name;
       const tc = (global.HUDDLE_CONFIG.tracks[c.track] || {}).color || '#62FFE5';
       const ph = HUD.tag(dctx, sx, sy, fs, label, tc);
@@ -374,7 +387,7 @@
   // When the room is very full, only the newest walkers stay on the street (the rest are "inside").
   let maxVisible = Infinity;
   function visibleChars() {
-    const all = [...chars.values()].filter((c) => c.hidden <= 0);
+    const all = [...chars.values()].filter((c) => c.hidden <= 0 && !(c.wait > 0));
     return all.length > maxVisible ? all.slice(all.length - maxVisible) : all;
   }
 
