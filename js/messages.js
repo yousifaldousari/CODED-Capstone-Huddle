@@ -60,7 +60,7 @@ window.HUDDLE_MESSAGES = {
       dow: 2, date: '2026-12-08', tag: '// day_3: story.render()',
       ar: 'يوم القصة', en: 'Story day',
       challenge: { ar: 'عرض ٦٠ ثانية: المشكلة ← الحل ← الأثر', en: '60-second pitch: problem → solution → impact.' },
-      phone: { type: 'kudos', ar: 'منو ساعدكم هالأسبوع؟ أرسلوا له شكر', en: 'Who helped you this week? Send them kudos.' },
+      phone: { type: 'kudos', ar: 'اشكروا مدربكم على هالأسابيع', en: 'Thank your instructors for these weeks.' },
     },
     {
       dow: 3, date: '2026-12-09', tag: '// day_4: rehearsal --final',
@@ -77,10 +77,10 @@ window.HUDDLE_MESSAGES = {
   ],
   // Kudos reasons (phone → big screen). Keys are sent, so keep them short and stable.
   kudos: [
-    { key: 'bug',   ar: 'ساعدني بالـ bug 🐛', en: 'Helped me with a bug 🐛' },
-    { key: 'learn', ar: 'علّمني شي جديد 💡',  en: 'Taught me something new 💡' },
-    { key: 'mood',  ar: 'رفع معنوياتي ☀️',    en: 'Lifted my spirits ☀️' },
-    { key: 'team',  ar: 'أفضل زميل فريق 🤝',  en: 'Best teammate 🤝' },
+    { key: 'learn', ar: 'علّمتنا شي جديد 💡',  en: 'Taught us something new 💡' },
+    { key: 'thanks', ar: 'ما قصّرت 🙏',         en: 'Thank you for everything 🙏' },
+    { key: 'clear', ar: 'شرحك واضح 🎯',         en: 'Crystal-clear sessions 🎯' },
+    { key: 'mood',  ar: 'يعطيك العافية 💪',     en: 'Kept us going 💪' },
   ],
   // Starters for the Wall of Wishes card
   wishStarters: ['ما راح أنسى…', 'شكراً لـ…', 'بالتوفيق لـ…'],
@@ -96,18 +96,4 @@ window.HUDDLE_MESSAGES = {
     replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونسلّم!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'ما قصّرتوا 🙏', 'إي والله قهوة ☕'],
   },
 
-  // Requests between trainees, sent like an API call: POST /<path> → reply with a status code
-  invites: [
-    { key: 'grad', path: '/ceremony', ar: 'تيي معاي حفل التخرج؟ 🎓', en: 'Coming to the graduation ceremony with me?' },
-    { key: 'lunch', path: '/lunch', ar: 'نتغدى سوا بعد العرض؟ 🍽️', en: 'Lunch together after Demo Day?' },
-    { key: 'rehearse', path: '/rehearse', ar: 'نتمرن على العرض سوا؟ 🎤', en: 'Rehearse our demo together?' },
-    { key: 'karak', path: '/karak', ar: 'كرك؟ ☕', en: 'Karak break?' },
-    { key: 'photo', path: '/photo', ar: 'نتصور سوا؟ 📸', en: 'Photo together?' },
-    { key: 'connect', path: '/connect', ar: 'نتواصل باللينكدإن؟ 🤝', en: 'Connect on LinkedIn?' },
-  ],
-  replies: [
-    { code: 200, en: 'OK', ar: 'أكيد! ✅', color: '#31CC66', sfx: 'ok' },
-    { code: 202, en: 'Accepted', ar: 'إن شاء الله 🤲', color: '#FAAC37', sfx: 'maybe' },
-    { code: 429, en: 'Too Busy', ar: 'خلها بعدين 😅', color: '#F72961', sfx: 'busy' },
-  ],
 };

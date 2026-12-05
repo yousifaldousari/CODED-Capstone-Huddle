@@ -401,9 +401,10 @@
   }
   // ---- requests between people: a pixel data packet flies desk → desk (POST /invite, 200 OK …)
   const packets = [], links = [];
+  let flowT = 3;
   function packet(fromId, toId, label, color, onArrive) {
     if (!chars.get(fromId) || !chars.get(toId)) { if (onArrive) setTimeout(onArrive, 300); return; }
-    packets.push({ a: fromId, z: toId, t: 0, dur: 1.7, label, color: color || '#62FFE5', cb: onArrive });
+    packets.push({ a: fromId, z: toId, t: 0, dur: label ? 1.7 : 1.3, label, color: color || '#62FFE5', cb: onArrive });
   }
   function link(aId, zId, color, secs) { links.push({ a: aId, z: zId, color: color || '#31CC66', until: T + (secs || 5) }); }
   const chest = (ch) => [ch.x, (ch.state === 'seated' && ch.seat ? seatFeet(ch.seat) : ch.y) - 13];
@@ -426,6 +427,13 @@
     for (const p of packets) {
       const q = packetPos(p); if (!q) continue;
       const x = Math.round(q[0]), y = Math.round(q[1]);
+      if (!p.label) { // ambient data pulse: a glowing bit with a short comet trail, no envelope, no names
+        if (global.HuddleGlow) { b.globalCompositeOperation = 'lighter'; global.HuddleGlow(b, x, y, 9, p.rgb, .55); b.globalCompositeOperation = 'source-over'; }
+        b.fillStyle = p.color; b.fillRect(x - 2, y - 1, 5, 3); b.fillRect(x - 1, y - 2, 3, 5);
+        b.fillStyle = '#ffffff'; b.fillRect(x - 1, y - 1, 3, 3);
+        for (let k = 0; k < 2; k++) parts.push({ x: x + rnd(-1.5, 1.5), y: y + rnd(-1.5, 1.5), vx: rnd(-3, 3), vy: rnd(-3, 3), life: .55, max: .55, c: k ? '#ffffff' : p.color });
+        continue;
+      }
       // envelope: 7×5 with a fold
       b.fillStyle = '#0d1430'; b.fillRect(x - 4, y - 3, 9, 7);
       b.fillStyle = p.color; b.fillRect(x - 3, y - 2, 7, 5);
@@ -436,7 +444,6 @@
   function kudos(fromId, toId) {
     const a = chars.get(fromId), z = chars.get(toId);
     if (z) { z.glow = 6; burst(z.x, z.y - 22, 18, '#FAAC37'); }
-    if (a && z && a.state === 'seated' && z.seat) outing(a, 'friend', z);
   }
 
   // The OG (staff with roam: true) walks desk to desk: «شلون الأمور؟» … and they answer
@@ -614,6 +621,7 @@
   function packetLabels(H) {
     const fs = Math.max(11, remPx * .95);
     for (const p of packets) {
+      if (!p.label) continue;
       const q = packetPos(p); if (!q) continue;
       H.tag(dctx, ox + q[0] * scale, oy + (q[1] - 9) * scale, fs, p.label, p.color, scale * 80);
     }
@@ -684,9 +692,16 @@
 
   function update(dt) {
     T += dt;
+    // ambient "current": small data pulses flowing between desks now and then (pure decoration)
+    flowT -= dt;
+    if (active && flowT <= 0) {
+      flowT = rnd(1.1, 2.4);
+      const sat = [...chars.values()].filter((c) => c.state === 'seated' && c.seat);
+      if (sat.length > 1 && packets.length < 3) { const a = pick(sat); let z = pick(sat); if (z === a) z = sat[(sat.indexOf(a) + 1) % sat.length]; const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 1.9; }
+    }
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i]; p.t += dt;
-      if (p.t >= p.dur) { const z = chars.get(p.z); if (z) { const [zx, zy] = chest(z); burst(zx, zy, 16, p.color); z.glow = 4; } packets.splice(i, 1); if (p.cb) try { p.cb(); } catch (e) { console.error(e); } }
+      if (p.t >= p.dur) { const z = chars.get(p.z); if (z && p.label) { const [zx, zy] = chest(z); burst(zx, zy, 16, p.color); z.glow = 4; } packets.splice(i, 1); if (p.cb) try { p.cb(); } catch (e) { console.error(e); } }
     }
     for (const ch of chars.values()) updateChar(ch, dt);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
@@ -695,7 +710,7 @@
       pendingT -= dt;
       if (pendingT <= 0) { for (const ch of chars.values()) if (ch.state === 'pending') { enter(ch); pendingT = .5; break; } }
     }
-    // now and then a few people get up for karak or to visit a friend
+    // now and then someone gets up for karak; instructors visit the pods
     nextOuting -= dt;
     if (nextOuting <= 0) {
       nextOuting = rnd(20, 40);
@@ -704,9 +719,9 @@
       for (let i = 0; i < n; i++) {
         const ch = seated.splice(Math.floor(Math.random() * seated.length), 1)[0];
         const studs = seated.filter((c) => c.track !== 'staff');
-        // instructors only leave the desk to visit a pod; students get karak or visit a classmate
+        // instructors leave the desk to visit a pod; trainees only go for karak
         if (ch.track === 'staff') { if (studs.length) outing(ch, 'friend', pick(studs)); }
-        else if (Math.random() < .55 || !studs.length) outing(ch, 'coffee'); else outing(ch, 'friend', pick(studs));
+        else outing(ch, 'coffee');
       }
     }
   }
@@ -721,6 +736,7 @@
 
   global.Classroom = {
     init, update, render, sync, say, kudos, setScreenText, packet, link,
+    get flowing() { return packets.length; },
     chars,
     get active() { return active; },
     set active(v) { if (v && !active) pendingT = .6; active = !!v; },

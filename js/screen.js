@@ -348,29 +348,8 @@
       const tn = U.firstName(q.name);
       queueToast({ p: q, cls: 'kudos', l1: `⭐ Kudos → <bdi>${esc(tn)}</bdi>`, l2: `from <bdi>${esc(nm)}</bdi>` + (r.ar ? ` · <span class="ar">${esc(r.ar)}</span>` : '') });
       liveFeed.push(`⭐ ${nm} → ${tn}${r.ar ? ' · ' + r.ar : ''}`);
-      Town.meet(ev.uid, to); Town.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6); Classroom.kudos(ev.uid, to); Classroom.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6);
+      Town.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6); Classroom.kudos(ev.uid, to); Classroom.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6);
       sfx('sparkle');
-    } else if (ev.type === 'invite') {
-      // POST /invite: a data packet flies from the sender's desk to the other person's desk
-      const [to, k] = String(ev.text || '').split('|');
-      const q = P[to], inv = (M.invites || []).find((x) => x.key === k); if (!q || !inv || to === ev.uid) return;
-      const tn = U.firstName(q.name);
-      sfx('send');
-      queueToast({ p, cls: 'invite', l1: `📡 <span class="mono">POST ${esc(inv.path)}</span>`, l2: `<bdi>${esc(nm)}</bdi> → <bdi>${esc(tn)}</bdi> · <span class="ar">${esc(inv.ar)}</span>` });
-      liveFeed.push(`📡 ${nm} → ${tn} · ${inv.ar}`);
-      Classroom.packet(ev.uid, to, 'POST ' + inv.path, '#62FFE5', () => Classroom.say(to, inv.ar, 5));
-      Town.meet(ev.uid, to); Town.say(ev.uid, inv.ar, 5);
-    } else if (ev.type === 'reply') {
-      // the answer goes back with a status code: 200 OK · 202 Accepted · 429 Too Busy
-      const [from, , code, k] = String(ev.text || '').split('|');
-      const q = P[from], r = (M.replies || []).find((x) => String(x.code) === code), inv = (M.invites || []).find((x) => x.key === k);
-      if (!q || !r) return;
-      const fn = U.firstName(q.name);
-      sfx(r.sfx);
-      queueToast({ p, cls: 'reply-' + r.code, l1: `<span class="mono">${r.code} ${esc(r.en)}</span> · <bdi>${esc(nm)}</bdi> → <bdi>${esc(fn)}</bdi>`, l2: `<span class="ar">${esc(r.ar)}</span>` + (inv ? ` · <span class="ar">${esc(inv.ar)}</span>` : '') });
-      liveFeed.push(`${r.code} ${r.en} · ${nm} → ${fn} · ${r.ar}`);
-      Classroom.say(ev.uid, r.ar, 4); Town.say(ev.uid, r.ar, 5);
-      Classroom.packet(ev.uid, from, r.code + ' ' + r.en, r.color, () => { if (r.code === 200) { Classroom.link(ev.uid, from, r.color, 7); Classroom.say(from, '🤝', 3); } });
     }
   }
 
@@ -474,14 +453,8 @@
       const ids = Object.keys(demo.people); if (!ids.length) return;
       const r = Math.random(), uid = pick(ids); k++;
       if (r < .12) onEvent({ uid, type: 'wish', text: pick(DEMO_WISHES), id: 'dw' + k });
-      else if (r < .34 && ids.length > 1 && (M.invites || []).length) {
-        let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length];
-        const inv = pick(M.invites), rid = 'd' + k;
-        onEvent({ uid, type: 'invite', text: `${to}|${inv.key}|${rid}`, id: 'di' + k });
-        setTimeout(() => { if (demo.people[to] && demo.people[uid]) onEvent({ uid: to, type: 'reply', text: `${uid}|${rid}|${pick([200, 200, 200, 202, 429])}|${inv.key}`, id: 'dr' + k }); }, 3200);
-      }
-      else if (r < .42 && ids.length > 1) { let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length]; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
-      else onEvent({ uid, type: r < .48 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
+      else if (r < .3 && STAFF.length) { const to = pick(STAFF).id; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
+      else onEvent({ uid, type: r < .36 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
     }, 3200);
   }
   function badge() {

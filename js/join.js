@@ -343,7 +343,7 @@
       ['rehearse', 'Demo rehearsed 3× with a timer', 'بروفة العرض ٣ مرات مع التوقيت'],
       ['backup', 'Plan B: recorded demo video', 'خطة بديلة: فيديو مسجّل للعرض'],
       ['linkedin', 'LinkedIn & portfolio updated', 'تحديث LinkedIn والبورتفوليو'],
-      ['thanks', 'Thank-you to a teammate or instructor', 'كلمة شكر لزميل أو مدرّب'],
+      ['thanks', 'Thank-you to your instructors', 'كلمة شكر للمدربين'],
     ],
     end: [['sleep', 'Good sleep before Demo Day 😴', 'نوم زين قبل يوم العرض 😴']],
   };
@@ -380,7 +380,7 @@
     // chips
     const ch = $('chips'); ch.innerHTML = '';
     M.shouts.map((s) => (me.profile && me.profile.track === 'cyber' && M.shoutsCyber && M.shoutsCyber[s]) || s).forEach((s) => { const b = document.createElement('button'); b.className = 'chip'; b.dir = 'auto'; b.textContent = s; b.onclick = () => shout(s); ch.appendChild(b); });
-    renderWish(); renderKudos(); renderInvite(); renderChecklist(); setTimeout(nextIncoming, 600);
+    renderWish(); renderKudos(); renderChecklist();
     $('note').value = me.note || '';
     hypeState();
   }
@@ -446,8 +446,7 @@
   function renderKudos() {
     const q = ($('kdSearch').value || '').trim().toLowerCase();
     const staff = (CFG.staff || []).map((s) => [s.id, { name: s.name, track: 'staff', look: s.look }]);
-    const list = staff.concat(Object.entries(room.participants || {}).filter(([uid, p]) => p && p.name && (!user || uid !== user.uid) && !(CFG.staff || []).some((s) => s.name === p.name))
-      .sort((a, z) => String(a[1].name).localeCompare(String(z[1].name))));
+    const list = staff; // thanks go to the instructors only
     const shown = list.filter(([, p]) => !q || String(p.name).toLowerCase().includes(q)).slice(0, 24);
     const box = $('kdPeople'); box.innerHTML = '';
     shown.forEach(([uid, p]) => {
@@ -567,96 +566,12 @@
   Store.on('room', (st) => {
     room = st;
     if (!$('sSeat').hidden) renderSeats();
-    if (!$('sHome').hidden && me.profile) { renderKudos(); renderInvite(); }
+    if (!$('sHome').hidden && me.profile) renderKudos();
     if (user && me.seat && room.seats[me.seat] && room.seats[me.seat] !== user.uid) {
       me.seat = null; save(); toast('Your seat changed. Please pick again · تغيّر مقعدكم، اختاروا من جديد', 3500); show('sSeat');
     }
   });
 
-  // ------------------------------------------------------------ REQUESTS (POST /invite → 200 OK)
-  const INV = M.invites || [], REP = M.replies || [];
-  let ivTo = null, ivKey = null, lastInvite = 0;
-  const escH = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const reqBlock = (method, path, pairs) => `<span class="m">${method}</span> ${escH(path)}\n{\n` + pairs.map(([k, v, raw], i) => `  <span class="k">"${k}"</span>: ${raw ? `<span class="v">${escH(v)}</span>` : `"<bdi class="s">${escH(v)}</bdi>"`}${i < pairs.length - 1 ? ',' : ''}`).join('\n') + '\n}';
-  function renderInvite() {
-    if (!$('cardInvite')) return;
-    const list = Object.entries(room.participants || {}).filter(([uid, p]) => p && p.name && (!user || uid !== user.uid) && !(CFG.staff || []).some((s) => s.name === p.name))
-      .sort((a, z) => String(a[1].name).localeCompare(String(z[1].name)));
-    const box = $('ivPeople'); box.innerHTML = '';
-    $('ivEmpty').hidden = !!list.length;
-    list.slice(0, 24).forEach(([uid, p]) => {
-      const b = document.createElement('button'); b.className = 'person' + (ivTo === uid ? ' on' : '') + (p.track === 'cyber' ? ' cy' : ' ds');
-      b.appendChild(bustCanvas(p.look, 16)); const s = document.createElement('span'); s.dir = 'auto'; s.textContent = U.firstName(p.name); b.appendChild(s);
-      b.setAttribute('aria-pressed', ivTo === uid); b.onclick = () => { ivTo = uid; sfx('tick'); renderInvite(); }; box.appendChild(b);
-    });
-    const ts = $('ivTypes'); ts.innerHTML = '';
-    INV.forEach((r) => { const b = document.createElement('button'); b.className = 'chip' + (ivKey === r.key ? ' on' : ''); b.dir = 'auto'; b.textContent = r.ar; b.title = r.en; b.onclick = () => { ivKey = r.key; sfx('tick'); renderInvite(); }; ts.appendChild(b); });
-    const to = ivTo && room.participants[ivTo], inv = INV.find((x) => x.key === ivKey);
-    $('ivPreview').innerHTML = to || inv ? reqBlock('POST', inv ? inv.path : '/…', [['from', U.firstName(me.profile && me.profile.name)], ['to', to ? U.firstName(to.name) : '…'], ['body', inv ? inv.ar : '…']]) : '';
-    $('btnInvite').disabled = !(to && inv);
-    renderLog();
-  }
-  function renderLog() {
-    const ul = $('ivLog'); if (!ul) return; ul.innerHTML = '';
-    const out = (me.invOut || []).map((x) => ({ dir: '→', who: x.toName, key: x.key, code: x.code, at: x.at }));
-    const inn = (me.invIn || []).map((x) => ({ dir: '←', who: x.fromName, key: x.key, code: x.reply, at: x.at }));
-    out.concat(inn).sort((a, z) => z.at - a.at).slice(0, 6).forEach((x) => {
-      const inv = INV.find((i) => i.key === x.key) || { path: '/' + x.key, ar: '' }, r = REP.find((q) => q.code === x.code);
-      const li = document.createElement('li');
-      li.innerHTML = `<span>${x.dir}</span><bdi>${escH(U.firstName(x.who))}</bdi><span class="mono">POST ${escH(inv.path)}</span>` + (r ? `<span class="st c${r.code}">${r.code} ${escH(r.en)}</span>` : `<span class="st p">⏳ ${x.dir === '→' ? 'pending' : 'reply?'}</span>`);
-      if (x.dir === '←' && !r) { li.style.cursor = 'pointer'; li.onclick = nextIncoming; }
-      ul.appendChild(li);
-    });
-  }
-  $('btnInvite').onclick = async () => {
-    const to = room.participants[ivTo], inv = INV.find((x) => x.key === ivKey); if (!to || !inv) return;
-    if (Date.now() - lastInvite < 6000) { toast('Easy 😄 wait a few seconds · شوي شوي 😄'); return; }
-    lastInvite = Date.now();
-    const rid = Math.random().toString(36).slice(2, 7);
-    try {
-      await Store.sendEvent('invite', `${ivTo}|${ivKey}|${rid}`); sfx('send');
-      (me.invOut = me.invOut || []).push({ rid, to: ivTo, toName: to.name, key: ivKey, at: Date.now(), code: null }); me.invOut = me.invOut.slice(-30); save();
-      toast(`Request sent to ${U.firstName(to.name)} ⚡ · انرسل الطلب`); ivTo = null; ivKey = null; renderInvite();
-    } catch (e) { toast('Not sent. Check the internet · ما انرسل، تأكدوا من الإنترنت'); }
-  };
-  // incoming requests open a sheet with three status-code answers
-  function nextIncoming() {
-    const pending = (me.invIn || []).filter((x) => !x.reply);
-    const sh = $('ivSheet'); if (!pending.length || $('sHome').hidden) { sh.hidden = true; return; }
-    const x = pending[0], inv = INV.find((i) => i.key === x.key) || { path: '/' + x.key, ar: x.key };
-    $('ivReq').innerHTML = reqBlock('POST', inv.path, [['from', U.firstName(x.fromName)], ['to', U.firstName(me.profile && me.profile.name)], ['body', inv.ar]]);
-    $('ivMsg').textContent = `${U.firstName(x.fromName)}: ${inv.ar}`;
-    const bt = $('ivBtns'); bt.innerHTML = '';
-    REP.forEach((r) => {
-      const b = document.createElement('button'); b.className = 'c' + r.code;
-      b.innerHTML = `<span class="mono">${r.code} ${escH(r.en)}</span><span class="ar" lang="ar">${escH(r.ar)}</span>`;
-      b.onclick = async () => {
-        try { await Store.sendEvent('reply', `${x.from}|${x.rid}|${r.code}|${x.key}`); } catch (e) { toast('Not sent. Check the internet'); return; }
-        x.reply = r.code; save(); sfx(r.sfx); if (r.code === 200) confetti(40);
-        toast(`${r.code} ${r.en} → ${U.firstName(x.fromName)} ✓`); renderLog(); sh.hidden = true; setTimeout(nextIncoming, 500);
-      };
-      bt.appendChild(b);
-    });
-    sh.hidden = false;
-  }
-  Store.on('event', (ev) => {
-    if (!ev || !user || ev.uid === user.uid) return;
-    if (ev.type === 'invite') {
-      const [to, key, rid] = String(ev.text || '').split('|');
-      if (to !== user.uid || !rid) return;
-      me.invIn = me.invIn || []; if (me.invIn.some((x) => x.rid === rid)) return;
-      me.invIn.push({ rid, from: ev.uid, fromName: ev.name, key, at: Date.now(), reply: null }); me.invIn = me.invIn.slice(-30); save();
-      sfx('incoming'); if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
-      renderLog(); nextIncoming();
-    } else if (ev.type === 'reply') {
-      const [from, rid, code] = String(ev.text || '').split('|');
-      if (from !== user.uid) return;
-      const o = (me.invOut || []).find((x) => x.rid === rid); if (!o || o.code) return;
-      const r = REP.find((q) => String(q.code) === code); if (!r) return;
-      o.code = r.code; save(); sfx(r.sfx); renderLog();
-      toast(`${r.code} ${r.en} · ${U.firstName(ev.name)}: ${r.ar}`, 4000); if (r.code === 200) confetti(60);
-    }
-  });
   // sound on/off
   (function () {
     const b = $('sndBtn'); if (!b || !window.SFX) return;

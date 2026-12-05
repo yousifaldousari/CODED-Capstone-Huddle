@@ -155,23 +155,12 @@
       </div>
 
       <div class="card glass" id="cardKudos">
-        <h4>⭐ Kudos to a teammate <span class="ar" lang="ar">شكر لزميل</span></h4>
+        <h4>⭐ Thank an instructor <span class="ar" lang="ar">اشكروا مدربكم</span></h4>
         <input id="kdSearch" type="search" placeholder="Search a first name… دوّروا بالاسم" dir="auto" autocomplete="off">
         <div class="people" id="kdPeople"></div>
         <p class="empty" id="kdEmpty" hidden>No one else is here yet. Kudos opens when your cohort joins.<br><span class="ar" lang="ar">ما في أحد بالقاعة للحين</span></p>
         <div class="chips reasons" id="kdReasons"></div>
         <button class="btn primary" id="btnKudos" disabled>Send kudos ⭐ <span class="ar" lang="ar">أرسلوا الشكر</span></button>
-      </div>
-
-      <div class="card glass" id="cardInvite">
-        <h4>📡 Send a request <span class="ar" lang="ar">أرسلوا طلب لزميل</span></h4>
-        <p class="sub-note">Like an API call: they answer with a status code · <span class="ar" lang="ar">ويردون عليكم بكود</span></p>
-        <div class="people" id="ivPeople"></div>
-        <p class="empty" id="ivEmpty" hidden>No one else is here yet.<br><span class="ar" lang="ar">ما في أحد بالقاعة للحين</span></p>
-        <div class="chips reasons" id="ivTypes"></div>
-        <pre class="req" id="ivPreview" dir="ltr"></pre>
-        <button class="btn primary" id="btnInvite" disabled>Send request ⚡ <span class="ar" lang="ar">أرسلوا الطلب</span></button>
-        <ul class="reqlog" id="ivLog"></ul>
       </div>
 
       <div class="card glass">
@@ -199,14 +188,6 @@
     </section>
   </main>
 
-  <div class="sheet-bg" id="ivSheet" hidden>
-    <div class="sheet">
-      <div class="sheet-tag">📨 INCOMING REQUEST · <span class="ar" lang="ar">طلب جديد</span></div>
-      <pre class="req" id="ivReq" dir="ltr"></pre>
-      <div class="sheet-msg" id="ivMsg" dir="auto"></div>
-      <div class="sheet-btns" id="ivBtns"></div>
-    </div>
-  </div>
   <div class="jtoast" id="jtoast" dir="auto" hidden></div>
 
   <script src="js/config.js"></script>

@@ -29,10 +29,11 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
 
 
-## Sound and requests
+## Sound and data flow
 
 - **Sound:** soft arcade sounds made in the browser (no audio files): a coin when someone joins, blips for seats, a pop for messages, a sparkle for kudos, quiet fireworks, a small fanfare for the finale, and a quiet chime now and then in the Lab. Browsers only allow sound after one click or key press, so click the **🔈 Click for sound** button in the top bar once after opening the screen. **M** turns sound on/off. Settings: `js/config.js → sound`. Trainees have a 🔊 button at the top of their page.
-- **Requests (POST /invite):** a trainee picks a classmate and a request («تيي معاي حفل التخرج؟ 🎓», lunch, rehearse, karak, photo, LinkedIn). It arrives on the classmate's device as an incoming request, and they answer with a status code: `200 OK · أكيد!`, `202 Accepted · إن شاء الله` or `429 Too Busy · خلها بعدين`. In the Lab, a pixel data packet flies desk to desk, and a 200 OK draws a green link between the two. Edit the requests in `js/messages.js → invites`.
+- **Data flow in the Lab:** small glowing data pulses travel between the desks now and then. It is decoration only: no names, no text, and trainees do not send anything to each other.
+- **Thanks:** trainees can send a thank-you to the instructors (Dr. Ammar, Ghareeb, the OG); it shows on the screen.
 
 ## 2 · Make it live with Firebase (free, about 10 minutes, one time)
 
