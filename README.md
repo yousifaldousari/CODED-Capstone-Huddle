@@ -27,6 +27,8 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 
 `index.html` opens with a short street "lobby" intro (14 s), then shows **the Lab** (the real room from above) and stays there all day, with the QR code on the side for anyone who still needs to join. New trainees walk in through the Lab door to their seat. Everything each trainee does is saved on their own device.
 **The Lab starts empty every morning.** A trainee appears only after they scan the QR (or open their boarding pass) that day: they walk in through the door to their seat. The Lab day starts at `dailyReloadAt` (04:00 Kuwait). Seats stay theirs. Add `?all` to the screen address to show everyone who ever joined.
+**Latecomers:** the first scan of the day between `screen.lateAfter` (09:30) and `lateUntil` (13:00) gets a friendly «أهلاً بالمتأخر 😄» / «أهلاً بالمتأخرة 😄» from the OG, and the latecomer answers («الدائري الرابع زحمة 😅»).
+**Instructors visit their own trainees:** Dr. Ammar walks over with capstone advice (baseline first, no data leakage, explain the metric…), Ghareeb with techniques (linpeas, GTFOBins, Burp Repeater, screenshots for the report…). Lines: `js/messages.js → advice`.
 The pace is calm, like a library: slow walking, one karak trip now and then, the OG checks on one desk at a time.
 Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
 

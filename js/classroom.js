@@ -385,7 +385,7 @@
       const seat = seatOf(p.seat);
       let ch = chars.get(id);
       if (!ch) {
-        ch = { id, name: p.name, track: p.track, roam: !!p.roam, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: p.roam ? rnd(15, 17) : rnd(17, 21) };
+        ch = { id, name: p.name, track: p.track, roam: !!p.roam, of: p.of || null, look: PX.normalizeLook(p.look), seat, c: 0, r: 0, x: 0, y: 0, path: [], dir: 'down', anim: 0, state: 'idle', timer: rnd(2, 6), bubble: null, glow: 0, phase: Math.random() * 6, v: p.roam ? rnd(15, 17) : rnd(17, 21) };
         chars.set(id, ch);
         if (opts.arrive) { ch.state = 'pending'; }
         else if (seat) { place(ch, seat.c, seat.r); ch.state = 'seated'; }
@@ -417,7 +417,7 @@
       if (!near || !near.length) return;
       const [gc, gr] = near[near.length - 1];
       walkTo(ch, atTile(gc, gr), 'away'); ch.face = f.c > gc ? 'right' : f.c < gc ? 'left' : f.r > gr ? 'down' : 'up';
-      ch.timer = rnd(9, 14); ch.friend = friend.id;
+      ch.timer = rnd(9, 14); ch.friend = friend.id; ch.advise = ch.track === 'staff';
     } else {
       const spot = pick(coffeeSpots); if (!spot) return;
       walkTo(ch, atTile(spot[0], spot[1]), 'away'); ch.face = 'up'; ch.timer = rnd(8, 13); ch.friend = null;
@@ -519,6 +519,8 @@
         ch.x = gx; ch.y = gy; ch.c = c; ch.r = r; ch.path.shift();
         if (!ch.path.length) {
           ch.state = ch.next || 'idle'; ch.anim = 0; if (ch.state === 'seated') { ch.dir = 'down'; }
+          if (lateIds.has(ch.id)) lateWelcome(ch);
+          if (ch.state === 'away' && ch.advise) advise(ch);
           if (ch.state === 'checkin') {
             const t = chars.get(ch.target); ch.dir = ch.face || 'down';
             if (t && t.state === 'seated') { const fem = t.look && t.look.style === 'abaya'; const own = fem ? OG.f : OG.m; const line = Math.random() < .7 && own.length ? pick(own) : pick(OG.any); say(ch.id, line.replace('{name}', arFirst(t.name)), 3.6); if (global.SFX && active) global.SFX.play('tick'); ch.timer = 6; }
@@ -545,14 +547,15 @@
   // SAME track and the SAME gender, sitting closest to each other. One line on screen at a time.
   const LIFE = global.HUDDLE_MESSAGES || {};
   const pops = [];
-  let scene = null, nextScene = rnd(14, 20), nextSolo = rnd(8, 12);
+  let scene = null, nextScene = rnd(14, 20), nextSolo = rnd(8, 12), nextVisit = rnd(12, 18);
+  const lateIds = new Map();
   const recent = [];
   const trOf = (c) => (c.track === 'cyber' ? 'cyber' : 'ds');
   const seatedTrainees = () => [...chars.values()].filter((c) => c.state === 'seated' && c.seat && !c.seat.staff && c.track !== 'staff');
   const d2 = (a, z) => (a.seat.c - z.seat.c) ** 2 + (a.seat.r - z.seat.r) ** 2;
   const roles = (sc) => Math.max(...sc.lines.map(([r]) => Math.max(...[].concat(r))));
   function startScene() {
-    const sat = seatedTrainees().filter((c) => !c.bubble || c.bubble.until < T);
+    const sat = seatedTrainees().filter((c) => (!c.bubble || c.bubble.until < T) && !(c.busyUntil > T));
     for (const a of sat.sort(() => Math.random() - .5)) {
       const mates = sat.filter((c) => c !== a && trOf(c) === trOf(a) && genderOf(c) === genderOf(a)).sort((x, y) => d2(a, x) - d2(a, y));
       const list = ((LIFE.scenes || {})[trOf(a)] || []).filter((sc) => roles(sc) <= mates.length);
@@ -575,6 +578,25 @@
     if (scene.i === 0 && sc.fx) { pops.push({ id: who[0].id, kind: sc.fx, label: sc.label || '', t0: T, until: T + 6 }); burst(...popAt(who[0]), 10, sc.fx === 'flag' ? '#F72961' : sc.fx === 'chart' ? '#C466EF' : '#31CC66'); }
     if (global.SFX && active) global.SFX.play(scene.i === 0 ? (sc.fx === 'flag' ? 'coin' : sc.fx === 'chart' ? 'sparkle' : 'pop') : 'tick');
     scene.i++; scene.t = secs + .45;
+  }
+  function advise(t) {
+    t.advise = false;
+    const who = chars.get(t.friend), A = LIFE.advice || {};
+    if (!who || who.state !== 'seated') return;
+    who.busyUntil = T + 12; t.timer = 10;
+    say(t.id, pick(A[t.of] || A.ds || ['👍']), 4.6);
+    if (global.SFX && active) global.SFX.play('tick');
+    setTimeout(() => { if (who.state === 'seated' && chars.get(who.id)) say(who.id, pick(A.replies || ['👍']), 3.2); }, 5000);
+  }
+  // «أهلاً بالمتأخر 😄» from the OG once a latecomer reaches their seat, and they answer
+  function lateWelcome(ch) {
+    const text = lateIds.get(ch.id); lateIds.delete(ch.id);
+    const og = [...chars.values()].find((c) => c.roam && c.state !== 'pending');
+    const L2 = LIFE.late || {};
+    if (og) say(og.id, text.replace('{name}', arFirst(ch.name)), 3.8); else say(ch.id, text, 3.4);
+    if (global.SFX && active) global.SFX.play('pop');
+    ch.busyUntil = T + 10;
+    setTimeout(() => { if (chars.get(ch.id)) say(ch.id, pick(L2.replies || ['😅']), 3.4); }, 4000);
   }
   function popAt(ch) {
     const s = ch.seat; if (!s) return [ch.x, ch.y - 26];
@@ -797,10 +819,20 @@
       const t = tagSpot(ch), sx = ox + ch.x * scale, sy = pos.get(ch);
       const label = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name;
       H.tag(dctx, sx, sy, fs, label, (CFG.tracks[ch.track] || {}).color || '#62FFE5', ch.track === 'staff' ? maxW * 2 : maxW);
-      if (ch.bubble && ch.bubble.until > T) {
-        const tip = t.below ? oy + t.head * scale - fs * .1 : sy - ph / 2 - fs * .15;
-        H.bubble(dctx, sx, tip, fs * 1.15, ch.bubble.text, H.bubbleAlpha(ch.bubble, T), scale * 70);
+    }
+    // speech bubbles last, on top of every tag; a bubble that would cover another one moves up above it
+    const boxes = [], bfs = fs * 1.15, bmax = scale * 70;
+    for (const ch of order.slice().sort((a, z) => z.y - a.y)) {
+      if (!ch.bubble || ch.bubble.until <= T) continue;
+      const t = tagSpot(ch), sx = ox + ch.x * scale, sy = pos.get(ch);
+      let tip = t.below ? oy + t.head * scale - fs * .1 : sy - ph / 2 - fs * .15;
+      const sz = H.bubbleSize ? H.bubbleSize(dctx, bfs, ch.bubble.text, bmax) : { w: bmax, h: bfs * 2 };
+      for (let k = 0; k < 4; k++) {
+        const top = tip - bfs * .7 - sz.h, hit = boxes.find((q) => Math.abs(q.x - sx) < (q.w + sz.w) / 2 + 4 && top < q.y + q.h + 4 && top + sz.h > q.y - 4);
+        if (!hit) break; tip = hit.y - 6;
       }
+      boxes.push({ x: sx, y: tip - bfs * .7 - sz.h, w: sz.w, h: sz.h + bfs * .7 });
+      H.bubble(dctx, sx, tip, bfs, ch.bubble.text, H.bubbleAlpha(ch.bubble, T), bmax);
     }
   }
 
@@ -857,6 +889,17 @@
     for (const ch of chars.values()) updateChar(ch, dt);
     life(dt);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
+    // instructors walk over to one of their own trainees: Dr. Ammar with capstone advice, Ghareeb with techniques
+    if (active && (nextVisit -= dt) <= 0) {
+      nextVisit = rnd(30, 55);
+      const busy = new Set(scene ? scene.cast : []);
+      const teachers = [...chars.values()].filter((c) => c.track === 'staff' && !c.roam && c.state === 'seated' && c.of).sort(() => Math.random() - .5);
+      for (const t of teachers) {
+        const mine = seatedTrainees().filter((c) => trOf(c) === t.of && !busy.has(c.id) && !(c.busyUntil > T));
+        if (!mine.length) continue;
+        const who = pick(mine); who.busyUntil = T + 16; outing(t, 'friend', who); break;
+      }
+    }
     // newcomers walk in through the door while the classroom is on screen
     if (active) {
       pendingT -= dt;
@@ -870,10 +913,7 @@
       const n = Math.min(seated.length, 1);
       for (let i = 0; i < n; i++) {
         const ch = seated.splice(Math.floor(Math.random() * seated.length), 1)[0];
-        const studs = seated.filter((c) => c.track !== 'staff');
-        // instructors leave the desk to visit a pod; trainees only go for karak
-        if (ch.track === 'staff') { if (studs.length) outing(ch, 'friend', pick(studs)); }
-        else outing(ch, 'coffee');
+        if (ch.track !== 'staff') outing(ch, 'coffee'); // trainees go for karak; instructors visit below
       }
     }
   }
@@ -898,6 +938,9 @@
     coffeeBreak(all) { const s = [...chars.values()].filter((c) => c.state === 'seated'); (all ? s : s.slice(0, 3)).forEach((c, i) => setTimeout(() => outing(c, 'coffee'), i * 250)); },
     /** Start a Lab moment now (key L-less helper for testing) */
     nextMoment() { nextScene = 0; },
+    nextVisit() { nextVisit = 0; },
+    /** Mark someone as arriving late: the OG greets them with text when they reach their seat */
+    late(id, text) { lateIds.set(id, text); const ch = chars.get(id); if (ch && ch.state === 'seated') lateWelcome(ch); },
     get scene() { return scene && { lines: scene.sc.lines.length, i: scene.i, fx: scene.sc.fx, cast: scene.cast.slice() }; },
     get pending() { let n = 0; for (const c of chars.values()) if (c.state === 'pending') n++; return n; },
   };

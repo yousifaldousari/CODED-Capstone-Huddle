@@ -315,6 +315,18 @@
 
   // ---------------------------------------------------------------- EVENTS
   const seenEv = new Set();
+  // the first scan of the day between lateAfter and lateUntil (Kuwait time) gets a friendly «أهلاً بالمتأخر 😄»
+  const hm = (t) => { const [h, m] = String(t || '').split(':'); return (+h || 0) * 60 + (+m || 0); };
+  function isLate(ts) {
+    const sc = CFG.screen || {}; if (!sc.lateAfter) return false;
+    const d = new Date((ts || Date.now()) + 3 * 3600e3), now = d.getUTCHours() * 60 + d.getUTCMinutes();
+    return now >= hm(sc.lateAfter) && now < hm(sc.lateUntil || '13:00');
+  }
+  function lateText(p) {
+    const r = (CFG.roster || []).find((x) => x.name === p.name || x.ar === p.name), f = r ? r.g === 'f' : p.look && p.look.style === 'abaya';
+    const L = M.late || { m: 'أهلاً بالمتأخر 😄', f: 'أهلاً بالمتأخرة 😄' };
+    return f ? L.f : L.m;
+  }
   function onEvent(ev) {
     if (!ev || !ev.uid) return;
     const key = ev.id || (ev.uid + ev.type + ev.ts + ev.text);
@@ -329,7 +341,9 @@
     const sfx = (n) => { if (window.SFX) window.SFX.play(n); };
     if (ev.type === 'join') {
       sfx('coin');
-      queueToast({ kind: 'join', p });
+      const late = ev.late || isLate(ev.ts);
+      if (late) { const lt = lateText(p); Classroom.late(ev.uid, lt); queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> joined`, l2: `<span class="ar">${esc(lt)}</span> · ${tr.icon} ${tr.short || tr.en}` }); }
+      else queueToast({ kind: 'join', p });
       liveFeed.push(`🎉 هلا بـ ${nm} · joined`);
       Director.showStreet(16);
       showTakeover(p);
@@ -424,7 +438,7 @@
     if (!nameBag[k] || !nameBag[k].length) nameBag[k] = src.slice().sort(() => Math.random() - .5);
     return nameBag[k].pop();
   }
-  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for every late night, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Kuwait gained new builders.'];
+  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for all your hard work, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Kuwait gained new builders.'];
   function demoLook(f) {
     const style = f ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit']); const w = PX.WARDROBE[style];
     return PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] });
@@ -455,7 +469,7 @@
       if (!demo.on || n >= total || !free.length) return;
       const id = 'demo' + n; const p = demoPerson(n++);
       p.seat = free.pop(); demo.people[id] = p; render();   // scanned → walks in from the door to their seat
-      onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j' });
+      onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j', late: n === 5 || n === total }); // two latecomers, to see the joke
       demo.timer = setTimeout(add, (n < 3 ? 4 : 7 + Math.random() * 6) * 1000);
     };
     if (params.has('fast')) { while (n < total && free.length) { const id = 'demo' + n; const p = demoPerson(n++); p.seat = free.pop(); demo.people[id] = p; } render(); }

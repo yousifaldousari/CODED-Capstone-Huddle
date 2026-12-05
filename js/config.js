@@ -113,7 +113,7 @@ window.HUDDLE_CONFIG = {
 
   // Big screen. mode 'lab': the Lab (inside the room) stays on screen 24/7 and the
   // street lobby only plays as an intro when the screen opens. mode 'rotate': street ↔ Lab.
-  screen: { mode: 'lab', introSeconds: 14, dailyReloadAt: '04:00' },
+  screen: { mode: 'lab', introSeconds: 14, dailyReloadAt: '04:00', lateAfter: '09:30', lateUntil: '13:00' }, // first scan of the day between these times → «أهلاً بالمتأخر 😄»
   // Soft arcade sounds (made in the browser, no files). The big screen needs one click or key
   // press after opening before browsers allow sound. ambience = a quiet chime now and then.
   sound: { enabled: true, volume: 0.5, ambience: true },

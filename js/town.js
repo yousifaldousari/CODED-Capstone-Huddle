@@ -360,6 +360,11 @@
       x.restore();
       return bh;
     },
+    bubbleSize(x, fs, text, maxW) {
+      x.save(); x.font = fontFor(text, 700, fs); x.direction = AR.test(text) ? 'rtl' : 'ltr';
+      const lines = wrap(x, text, maxW), lw = Math.max(...lines.map((l) => x.measureText(l).width)); x.restore();
+      return { w: lw + fs * 1.4, h: lines.length * fs * 1.32 + fs * .75 };
+    },
     bubbleAlpha(b, T) { return Math.min(1, (b.until - T) * 3, (T - b.start) * 6 + .3); },
   };
   global.HuddleHUD = HUD;

@@ -15,7 +15,7 @@ window.HUDDLE_MESSAGES = {
     { tag: '// next_wealth', ar: 'الكويت بنت ثروتها على النفط… والثروة الياية على الكود', en: 'Kuwait built its wealth on oil. The next wealth is built on code.', code: "assert 'oil' < 'code'  # the next chapter" },
     { tag: '// lead.not_follow', ar: 'الكويت ما تحتاج تابعين… تحتاج قادة', en: "Kuwait doesn't need followers. It needs leaders.", code: 'role = "leader"  # not follower' },
     { tag: '// data_science × cybersecurity', ar: 'علوم البيانات × الأمن السيبراني', en: 'Two tracks. One cohort. One finish line.', code: 'model.fit(ideas); firewall.protect(dreams);' },
-    { tag: '// thanks.exe', ar: 'يعطيكم العافية على كل سهرة', en: 'Thank you for every late night.', code: 'coffee++; sleep--; skills += Infinity;' },
+    { tag: '// thanks.exe', ar: 'يعطيكم العافية على تعبكم', en: 'Thank you for all your hard work.', code: 'effort++; skills += Infinity;' },
     { tag: '// growth_curve', ar: 'ما شاء الله عليكم… الفرق واضح', en: 'Your learning curve only goes up.', code: 'plt.plot(weeks, skills)  # ↗ no plateau' },
     { tag: '// p_value < 0.05', ar: 'تعبكم مو صدفة', en: 'Your progress is statistically significant.', code: 'assert p_value < 0.05  # not luck' },
     { tag: '// exception_handling', ar: 'كل غلطة علّمتكم شي', en: 'Every bug you fixed made you stronger.', code: 'except Exception as e: learn(e)' },
@@ -122,6 +122,14 @@ window.HUDDLE_MESSAGES = {
     cyber: ['nmap -sV … ⏳', 'Wireshark مفتوح 🦈', 'جالس أكتب الـ report 📝', 'hashcat شغّال 🔐', 'Burp: intercept ✋', 'MITRE ATT&CK mapping 🗺️', 'Splunk query 🔎', 'Memory forensics 🧠', 'gobuster … ⏳', 'Active Directory enum 🏢'],
   },
 
+  // Arriving after screen.lateAfter: a friendly joke from the OG, and the latecomer answers
+  late: { m: 'أهلاً بالمتأخر 😄', f: 'أهلاً بالمتأخرة 😄', replies: ['الدائري الرابع زحمة 😅', 'الزحمة! 🚗🚗', 'سامحونا 😅 جيت ركض', 'الكرك أخّرني ☕😅'] },
+  // Instructors walk to their own track's trainees: Dr. Ammar → capstone advice, Ghareeb → hacking techniques
+  advice: {
+    ds: ['ابدوا بـ baseline بسيط، بعدين عقّدوا 👌', 'الـ test set لا تلمسونه لين النهاية 🔒', 'شيّكوا على data leakage قبل العرض 🔍', 'العرض: المشكلة ← الداتا ← النتيجة 🎤', 'اشرحوا ليش اخترتوا هالـ metric 📊', 'Cross-validation يعطيكم رقم تعتمدون عليه 🔁', 'حطوا confusion matrix بالعرض ✅', 'رتبوا الـ notebook، markdown لكل خطوة 📝', 'Feature importance تقنع اللجنة 💡', 'جرّبوا الموديل على داتا جديدة قبل العرض 🧪'],
+    cyber: ['جرّبتوا linpeas للـ PrivEsc؟ 🐧', 'nmap -sC -sV أول، بعدين fuzzing 🔎', 'SUID binaries؟ GTFOBins صديقكم 😉', 'screenshot لكل flag للـ report 📸', 'IDOR؟ غيّروا الـ ID بالـ Burp Repeater 🔁', 'حددوا نوع الـ hash قبل hashcat 🔐', 'بالـ Splunk ابدوا من الـ timeline ⏱️', 'Recon زين = نص الشغل 🕵️', 'Kerberoasting بالـ AD، جرّبوه بالـ lab 🏢', 'MITRE ATT&CK رتّبوا فيه الـ findings 🗺️'],
+    replies: ['تم 👍', 'إن شاء الله 🙏', 'فكرة حلوة 💡', 'جاري التجربة ⏳', 'يعطيك العافية 🙏', 'صح! ما انتبهنا 👀'],
+  },
   og: {
     // {name} = the person's first name in Arabic
     any: ['شلون أموركم؟', 'إن شاء الله ما ناقصكم شي؟', 'قاصركم شي؟', 'شلون الأمور؟ عساها طيبة', 'يعطيكم العافية'],
