@@ -34,7 +34,7 @@ body.screen.show-cursor { cursor: default; }
 .countdown { display: flex; align-items: center; gap: .8rem; padding: .35rem .5rem .35rem .9rem; border-radius: .9rem; background: rgba(255,255,255,.05); border: 1px solid var(--gl-edge); }
 .countdown .lbl { font-size: .85rem; letter-spacing: .16em; color: var(--ink-3); }
 .cd-digits { display: flex; align-items: baseline; gap: .15rem; }
-.cd-digits b { font: 700 1.45rem/1 var(--sans); min-width: 2.1rem; text-align: center; padding: .4rem .3rem; border-radius: .5rem; color: #fff;
+.cd-digits b { font: 700 1.3rem/1 var(--sans); min-width: 1.9rem; text-align: center; padding: .4rem .3rem; border-radius: .5rem; color: #fff;
   background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 .3rem .8rem -.3rem rgba(0,0,0,.6); }
 .cd-digits small { font: 600 .8rem var(--sans); color: var(--ink-3); margin: 0 .3rem 0 .1rem; }
 .clock { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }

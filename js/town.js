@@ -35,7 +35,7 @@
   function phaseNow() {
     if (forced && SKIES[forced]) return forced;
     const d = new Date(Date.now() + 3 * 3600e3), m = d.getUTCHours() * 60 + d.getUTCMinutes();
-    return m < 300 ? 'night' : m < 420 ? 'dawn' : m < 930 ? 'day' : m < 1050 ? 'golden' : m < 1140 ? 'dusk' : 'night';
+    return m < 330 ? 'night' : m < 405 ? 'dawn' : m < 945 ? 'day' : m < 1015 ? 'golden' : m < 1080 ? 'dusk' : 'night'; // December in Kuwait: sunrise ~06:35, sunset ~16:50
   }
   global.HuddleSky = { get phase() { return phaseNow(); }, get sky() { return SKIES[phaseNow()]; }, SKIES };
   let skyPhase = phaseNow();
