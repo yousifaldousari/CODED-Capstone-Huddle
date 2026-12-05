@@ -94,26 +94,26 @@
     // banner
     const en = '🎓 ' + (CFG.classOf ? CFG.classOf.en : 'Class of 2026'), ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦';
     const fs = rem * 3.4;
-    dctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; const wEn = dctx.measureText(en).width;
-    dctx.font = `700 ${fs}px "Reem Kufi", "Tajawal", sans-serif`; dctx.direction = 'rtl'; const wAr = dctx.measureText(ar).width * 1.06; dctx.direction = 'ltr';
-    dctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; const wDot = dctx.measureText('  ·  ').width;
+    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; const wEn = dctx.measureText(en).width;
+    dctx.font = `700 ${fs}px "CODED Type", "Reem Kufi", "Tajawal", sans-serif`; dctx.direction = 'rtl'; const wAr = dctx.measureText(ar).width * 1.06; dctx.direction = 'ltr';
+    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; const wDot = dctx.measureText('  ·  ').width;
     const bw = wEn + wAr + wDot + fs * 1.6, bh = fs * 1.6, bx = W / 2 - bw / 2, by = rem * 1.6;
     H.roundRect(dctx, bx, by, bw, bh, bh * .22);
     const g = dctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#14243F'); g.addColorStop(1, '#00112F');
     dctx.fillStyle = g; dctx.fill(); dctx.lineWidth = rem * .25;
     const gb = dctx.createLinearGradient(bx, 0, bx + bw, 0); gb.addColorStop(0, '#C466EF'); gb.addColorStop(1, '#2D4BFD'); dctx.strokeStyle = gb; dctx.stroke();
     let x = bx + fs * .8; dctx.textAlign = 'left'; dctx.fillStyle = '#fff';
-    dctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`; dctx.fillText(en, x, by + bh / 2 + fs * .04); x += wEn;
+    dctx.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillText(en, x, by + bh / 2 + fs * .04); x += wEn;
     dctx.fillStyle = '#62FFE5'; dctx.fillText('  ·  ', x, by + bh / 2); x += wDot;
-    dctx.fillStyle = '#fff'; dctx.direction = 'rtl'; dctx.textAlign = 'right'; dctx.font = `700 ${fs}px "Reem Kufi", "Tajawal", sans-serif`; dctx.fillText(ar, x + wAr, by + bh / 2 + fs * .08); dctx.direction = 'ltr';
+    dctx.fillStyle = '#fff'; dctx.direction = 'rtl'; dctx.textAlign = 'right'; dctx.font = `700 ${fs}px "CODED Type", "Reem Kufi", "Tajawal", sans-serif`; dctx.fillText(ar, x + wAr, by + bh / 2 + fs * .08); dctx.direction = 'ltr';
     dctx.textAlign = 'center';
     let date = ''; try { date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuwait' }).format(new Date()); } catch (e) {}
-    dctx.font = `700 ${rem * 1.3}px "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = 'rgba(255,255,255,.9)';
+    dctx.font = `700 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = 'rgba(255,255,255,.9)';
     dctx.fillText(`CODED · Capstone Week · Data Science × Cybersecurity · ${date}`, W / 2, by + bh + rem * 1.4);
     const nfs = Math.max(11, rem * .95), sp = spacing * scale;
     // names under feet: a long name may borrow width from a short neighbour, never overlap it
     const byRow = {}, lab = (p) => (global.HuddleUtil ? global.HuddleUtil.firstName(p.name) : p.name) + (p.kudos ? ' ' + '★'.repeat(Math.min(3, p.kudos)) : '');
-    for (const p of people) { dctx.font = `700 ${nfs}px "Plus Jakarta Sans", "Tajawal", sans-serif`; p.nw = dctx.measureText(lab(p)).width + nfs * 1.4; if (p.track !== 'staff') (byRow[p.row + p.track] = byRow[p.row + p.track] || []).push(p); }
+    for (const p of people) { dctx.font = `700 ${nfs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; p.nw = dctx.measureText(lab(p)).width + nfs * 1.4; if (p.track !== 'staff') (byRow[p.row + p.track] = byRow[p.row + p.track] || []).push(p); }
     Object.values(byRow).forEach((r) => { r.sort((a, z) => a.tx - z.tx); r.forEach((p, i) => { let m = sp * 2; [r[i - 1], r[i + 1]].forEach((q) => { if (q) m = Math.min(m, Math.max(sp - 4, 2 * (sp - 4) - q.nw)); }); p.maxW = m; }); });
     for (const p of people) {
       if (Math.abs(p.x - p.tx) > 1) continue;
@@ -122,19 +122,19 @@
     // track labels
     for (const gr of groups) {
       const tr = CFG.tracks[gr.track] || CFG.tracks.ds, gx = ox + gr.x * scale, gy = oy + (rowYs[0] - 24 - 7) * scale;
-      const t = `${tr.en} · ${tr.ar}`; dctx.font = `800 ${rem * 1.3}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
+      const t = `${tr.en} · ${tr.ar}`; dctx.font = `800 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
       const w = dctx.measureText(t).width + rem * 2;
       H.roundRect(dctx, gx - w / 2, gy - rem * 1.1, w, rem * 2.2, rem * 1.1); dctx.fillStyle = tr.color; dctx.fill();
       dctx.fillStyle = '#fff'; dctx.fillText(t, gx, gy + rem * .05);
     }
-    if (!people.length) { dctx.font = `700 ${rem * 2}px "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = '#fff'; dctx.fillText('Waiting for the cohort… بانتظار الدفعة', W / 2, Hh / 2); }
+    if (!people.length) { dctx.font = `700 ${rem * 2}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = '#fff'; dctx.fillText('Waiting for the cohort… بانتظار الدفعة', W / 2, Hh / 2); }
     if (countdown) {
       const cy = Hh * .36;
       dctx.fillStyle = 'rgba(0,17,47,.82)'; H.roundRect(dctx, W / 2 - rem * 14, cy - rem * 9, rem * 28, rem * 17.5, rem * 2); dctx.fill();
       dctx.strokeStyle = '#62FFE5'; dctx.lineWidth = rem * .2; dctx.stroke();
       dctx.font = `${rem * 10}px "Press Start 2P", monospace`; dctx.fillStyle = '#fff';
       dctx.fillText(countdown, W / 2, cy - rem * 1.2);
-      dctx.font = `800 ${rem * 2.4}px "Plus Jakarta Sans", "Tajawal", sans-serif`; dctx.fillStyle = '#62FFE5';
+      dctx.font = `800 ${rem * 2.4}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; dctx.fillStyle = '#62FFE5';
       dctx.fillText('Smile! · ابتسموا 📸', W / 2, cy + rem * 6.2);
     }
   }

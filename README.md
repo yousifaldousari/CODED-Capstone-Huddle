@@ -137,6 +137,8 @@ vendor/qrcode.js  QR generator (MIT, Kazuhiko Arase)
 database.rules.json  Firebase security rules
 ```
 
+Text uses **CODED TYPE** (assets/fonts, Arabic + Latin, 5 weights). The pixel font and the mono code font are kept on purpose for the game / terminal theme.
+
 All the pixel art is drawn in code. There are no image files to license.
 
 Made with ❤ for CODED. كفو عليكم، وبالتوفيق يا أبطال 🚀

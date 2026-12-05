@@ -328,7 +328,7 @@
   // ------------------------------------------------------------ HUD (shared with the classroom)
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   const AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-  const fontFor = (txt, w, px) => AR.test(txt) ? `${w} ${px}px "Tajawal", "Plus Jakarta Sans", sans-serif` : `${w} ${px}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
+  const fontFor = (txt, w, px) => AR.test(txt) ? `${w} ${px}px "CODED Type", "Tajawal", "Plus Jakarta Sans", sans-serif` : `${w} ${px}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
   function wrap(x, text, maxW) { const words = String(text).split(/\s+/); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines.slice(0, 3); }
   function fit(x, text, maxW) { if (x.measureText(text).width <= maxW) return text; let t = text; while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; }
   const HUD = {
@@ -371,7 +371,7 @@
     for (const c of list.slice().reverse()) {
       const sx = ox + c.x * scale; let sy = oy + (c.y - 27) * scale;
       const label0 = global.HuddleUtil ? global.HuddleUtil.firstName(c.name) : c.name;
-      dctx.font = `700 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
+      dctx.font = `700 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
       const w = dctx.measureText(label0).width + fs * 1.4, ph = fs * 1.5;
       for (let k = 0; k < 4 && placed.some((p) => Math.abs(p.x - sx) < (p.w + w) / 2 + 2 && Math.abs(p.y - sy) < ph + 2); k++) sy -= ph + 3;
       placed.push({ x: sx, y: sy, w }); c.tagY = sy;

@@ -1,0 +1,7 @@
+/* CODED TYPE — the CODED brand typeface (Arabic + Latin). Used for every sentence;
+   the pixel font and the mono code font stay for the game / terminal theme. */
+@font-face { font-family: 'CODED Type'; src: url('../assets/fonts/CODED_TYPE-Light.woff2') format('woff2'); font-weight: 300; font-display: swap; }
+@font-face { font-family: 'CODED Type'; src: url('../assets/fonts/CODED_TYPE-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'CODED Type'; src: url('../assets/fonts/CODED_TYPE-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'CODED Type'; src: url('../assets/fonts/CODED_TYPE-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'CODED Type'; src: url('../assets/fonts/CODED_TYPE-Bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }

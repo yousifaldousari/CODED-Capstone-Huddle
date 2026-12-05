@@ -74,7 +74,7 @@
       // the wish on a little paper card
       if (H) {
         const fs = rem * 1.15, maxW = rem * 17;
-        dctx.font = (H.isArabic(l.w.text) ? `700 ${fs}px "Tajawal", "Plus Jakarta Sans", sans-serif` : `700 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`);
+        dctx.font = (H.isArabic(l.w.text) ? `700 ${fs}px "CODED Type", "Tajawal", "Plus Jakarta Sans", sans-serif` : `700 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`);
         dctx.direction = H.isArabic(l.w.text) ? 'rtl' : 'ltr';
         const lines = H.wrap(dctx, l.w.text, maxW), lh = fs * 1.3;
         const tw = Math.max(...lines.map((t) => dctx.measureText(t).width));
@@ -86,7 +86,7 @@
         lines.forEach((t, k) => dctx.fillText(t, x, by + fs * .6 + lh * (k + .5)));
         const who = '— ' + (l.w.name || '');
         dctx.direction = H.isArabic(who) ? 'rtl' : 'ltr';
-        dctx.font = `600 ${fs * .8}px "Plus Jakarta Sans", "Tajawal", sans-serif`; dctx.fillStyle = '#5a6380';
+        dctx.font = `600 ${fs * .8}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; dctx.fillStyle = '#5a6380';
         dctx.fillText(who, x, by + fs * .6 + lh * lines.length + fs * .55);
         dctx.direction = 'ltr';
       }

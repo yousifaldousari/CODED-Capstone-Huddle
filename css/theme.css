@@ -1,3 +1,4 @@
+@import url('fonts.css');
 /* CODED Capstone Huddle — shared theme (CODED brand + terminal)
    Brand: navy #14243F · midnight #00112F · DS purple #C466EF · Cyber blue #2D4BFD
    Fonts: --sans for every sentence, --mono only for code, --pixel only for short numbers. */
@@ -13,11 +14,11 @@
   --glass: rgba(20, 36, 63, .78); --line: rgba(98, 255, 229, .25);
   /* Neufile Grotesk is CODED's brand font. Drop licensed woff2 files in assets/fonts/ (see README);
      until then Plus Jakarta Sans (Google Fonts) stands in. */
-  --sans: 'Neufile Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sans: 'CODED Type', 'Neufile Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --pixel: 'Press Start 2P', var(--mono);
-  --arabic: 'Tajawal', 'Neufile Grotesk', system-ui, sans-serif;
-  --kufi: 'Reem Kufi', 'Tajawal', sans-serif;
+  --arabic: 'CODED Type', 'Tajawal', 'Neufile Grotesk', system-ui, sans-serif;
+  --kufi: 'CODED Type', 'Reem Kufi', 'Tajawal', sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

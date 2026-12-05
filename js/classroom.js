@@ -582,7 +582,7 @@
     const fs = Math.max(12, remPx * 1.1), maxW = TS * 2.3 * scale;
     // seated tags are fixed; tags of people walking about step up until they clear every other tag
     const ph = fs * 1.5, gap = ph * 1.06, placed = [], pos = new Map();
-    const tagW = (ch) => { const l = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name; dctx.font = `700 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`; return Math.min(dctx.measureText(l).width + fs * 1.4, ch.track === 'staff' ? maxW * 2 : maxW); };
+    const tagW = (ch) => { const l = global.HuddleUtil ? global.HuddleUtil.firstName(ch.name) : ch.name; dctx.font = `700 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; return Math.min(dctx.measureText(l).width + fs * 1.4, ch.track === 'staff' ? maxW * 2 : maxW); };
     const hits = (x, y, w) => placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 2 && Math.abs(p.y - y) < ph + 1);
     const walkers = [];
     for (const ch of order) {
@@ -614,7 +614,7 @@
     const pad = Hh * .16, bfs = Hh * .2;
     x.textBaseline = 'middle'; x.textAlign = 'left'; x.direction = 'ltr';
     x.font = `800 ${bfs}px "JetBrains Mono", monospace`; x.fillStyle = '#62FFE5'; x.fillText('</> CODED', X + pad, Y + Hh * .34);
-    x.font = `700 ${bfs * .85}px "Plus Jakarta Sans", sans-serif`; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText((CFG.eventTitle || 'Capstone Week').toUpperCase(), X + pad, Y + Hh * .62);
+    x.font = `700 ${bfs * .85}px "CODED Type", "Plus Jakarta Sans", sans-serif`; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText((CFG.eventTitle || 'Capstone Week').toUpperCase(), X + pad, Y + Hh * .62);
     const brandW = Math.max(x.measureText((CFG.eventTitle || '').toUpperCase()).width, bfs * 5.6) + pad * 2;
     x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(X + brandW, Y + pad, Math.max(1, Hh * .02), Hh - pad * 2);
     // live dot
@@ -624,11 +624,11 @@
     const draw = (m, a) => {
       if (!m || a <= 0) return; x.globalAlpha = a; x.textAlign = 'center';
       const hasAr = !!m.ar; let efs = Hh * (hasAr ? .3 : .38);
-      x.font = `800 ${efs}px "Plus Jakarta Sans", sans-serif`;
-      const ew = x.measureText(m.en).width; if (ew > mw) { efs = Math.max(Hh * .22, efs * mw / ew); x.font = `800 ${efs}px "Plus Jakarta Sans", sans-serif`; }
+      x.font = `800 ${efs}px "CODED Type", "Plus Jakarta Sans", sans-serif`;
+      const ew = x.measureText(m.en).width; if (ew > mw) { efs = Math.max(Hh * .22, efs * mw / ew); x.font = `800 ${efs}px "CODED Type", "Plus Jakarta Sans", sans-serif`; }
       x.fillStyle = '#fff'; x.direction = 'ltr';
       x.fillText(H.fit(x, m.en, mw), cx, Y + Hh * (hasAr ? .33 : .47));
-      if (hasAr) { x.font = `700 ${efs * .9}px "Tajawal", "Reem Kufi", sans-serif`; x.fillStyle = '#62FFE5'; x.direction = 'rtl'; x.fillText(H.fit(x, m.ar, mw), cx, Y + Hh * .68); x.direction = 'ltr'; }
+      if (hasAr) { x.font = `700 ${efs * .9}px "CODED Type", "Tajawal", "Reem Kufi", sans-serif`; x.fillStyle = '#62FFE5'; x.direction = 'rtl'; x.fillText(H.fit(x, m.ar, mw), cx, Y + Hh * .68); x.direction = 'ltr'; }
     };
     const k = Math.min(1, (T - screenNow.t) / .5);
     draw(screenPrev, 1 - k); draw(screenNow, k);

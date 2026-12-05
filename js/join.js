@@ -251,7 +251,7 @@
       } else {
         // neutral preview until an outfit is chosen
         x.globalAlpha = .55 + .15 * Math.sin(ts / 400); x.drawImage(neutralSprite(), 16, 8, 64, 96); x.globalAlpha = 1;
-        x.fillStyle = '#62FFE5'; x.font = '700 30px "Plus Jakarta Sans", sans-serif'; x.textAlign = 'center'; x.fillText('?', 48, 66);
+        x.fillStyle = '#62FFE5'; x.font = '700 30px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.textAlign = 'center'; x.fillText('?', 48, 66);
       }
     }
     requestAnimationFrame(pvFrame);
@@ -517,27 +517,27 @@
     for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${.3 + Math.random() * .6})`; const s = Math.random() < .2 ? 6 : 3; x.fillRect(Math.floor(Math.random() * W / 3) * 3, Math.floor(Math.random() * 200) * 3, s, s); }
     const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#C466EF'); bar.addColorStop(1, '#2D4BFD'); x.fillStyle = bar; x.fillRect(0, 0, W, 16); x.fillRect(0, H - 16, W, 16);
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    x.font = '800 54px "Plus Jakarta Sans", sans-serif'; x.fillText('CODED · Capstone Week', W / 2, 170);
+    x.font = '800 54px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('CODED · Capstone Week', W / 2, 170);
     x.fillStyle = '#62FFE5'; x.font = '600 34px "JetBrains Mono", monospace'; x.fillText('$ git tag -a v1.0 -m "graduated"', W / 2, 240);
-    x.fillStyle = '#fff'; x.font = '700 76px "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 370); x.direction = 'ltr';
-    x.font = '800 52px "Plus Jakarta Sans", sans-serif'; x.fillText(CFG.classOf ? CFG.classOf.en : 'Class of 2026', W / 2, 460);
+    x.fillStyle = '#fff'; x.font = '700 76px "CODED Type", "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 370); x.direction = 'ltr';
+    x.font = '800 52px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText(CFG.classOf ? CFG.classOf.en : 'Class of 2026', W / 2, 460);
     // avatar
     x.imageSmoothingEnabled = false;
     x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, 1268, 230, 34, 0, 0, 7); x.fill();
     PX.drawChar(x, PX.normalizeLook(p.look), 'down', 0, W / 2, 1270, 26);
     // name & track
     const name = String(p.name || '');
-    x.fillStyle = '#fff'; let fs = 112; x.font = `800 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
-    while (x.measureText(name).width > W - 140 && fs > 60) { fs -= 6; x.font = `800 ${fs}px "Plus Jakarta Sans", "Tajawal", sans-serif`; }
+    x.fillStyle = '#fff'; let fs = 112; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
+    while (x.measureText(name).width > W - 140 && fs > 60) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
     x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, 1400); x.direction = 'ltr';
-    const tt = `${tr.en} · ${tr.ar}`; x.font = '800 46px "Plus Jakarta Sans", "Tajawal", sans-serif'; const tw = x.measureText(tt).width + 80;
+    const tt = `${tr.en} · ${tr.ar}`; x.font = '800 46px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif'; const tw = x.measureText(tt).width + 80;
     x.fillStyle = tr.color; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - tw / 2, 1470, tw, 88, 44) : x.rect(W / 2 - tw / 2, 1470, tw, 88); x.fill();
     x.fillStyle = '#fff'; x.fillText(tt, W / 2, 1516);
     // seat + week
     x.font = '40px "Press Start 2P", "JetBrains Mono", monospace'; x.fillStyle = '#62FFE5';
     x.fillText(`SEAT ${me.seat || '—'}  ·  WEEK ${CFG.currentWeek}/${CFG.totalWeeks} ✓`, W / 2, 1650);
-    x.font = '700 44px "Tajawal", sans-serif'; x.fillStyle = '#fff'; x.direction = 'rtl'; x.fillText('١٠ أسابيع… وخلصنا!', W / 2, 1760); x.direction = 'ltr';
-    x.font = '700 34px "Plus Jakarta Sans", sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('#CODED  #CapstoneWeek', W / 2, 1830);
+    x.font = '700 44px "CODED Type", "Tajawal", sans-serif'; x.fillStyle = '#fff'; x.direction = 'rtl'; x.fillText('١٠ أسابيع… وخلصنا!', W / 2, 1760); x.direction = 'ltr';
+    x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('#CODED  #CapstoneWeek', W / 2, 1830);
     return new Promise((res) => c.toBlob(res, 'image/png'));
   }
   $('btnShare').onclick = async () => {
