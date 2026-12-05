@@ -2,9 +2,14 @@
 
 A live pixel-art welcome screen for the **Capstone Week** classroom at the new CODED campus, for the **Data Science** and **Cybersecurity** bootcamp graduates.
 
-- **Big screen** (`index.html`): a night-time pixel town in Kuwait, with the CODED campus, Kuwait Towers, Liberation Tower, the Kuwaiti flag, palm trees, cars and fireworks. Arabic and English messages rotate in the middle, a QR code sits on the left and the live seat map is on the right.
+- **Big screen** (`index.html`) has two scenes that take turns: the **street** (a night-time pixel town in Kuwait with the CODED campus, Kuwait Towers, Liberation Tower, the flag, cars and fireworks) for about 45 s, then **inside the classroom** (a top-down pixel room where everyone sits at their real seat) for about 30 s, with a pixel transition between them. Arabic and English messages rotate in the middle, a QR code sits on the left and the live seat map is on the right.
 - **Phone** (`join.html`): students scan the QR code, sign in with their CODED Google account, build a pixel avatar and pick a seat. Avatar outfits: **dishdasha with ghutra or shemagh**, **suit**, or **abaya with hijab**.
-- Each new student **walks onto the screen**, crosses the street into the CODED building, and fireworks go off. Messages they send from the phone appear as speech bubbles over their avatar.
+- Each new student gets a **big welcome** in the middle of the screen, **walks onto the street** and into the CODED building, then **walks through the classroom door to their seat**. Messages they send from the phone appear as speech bubbles over their avatar in both scenes.
+- **Wall of Wishes** (رسالة للدفعة): each phone can send up to 3 messages to the cohort. They rise as paper lanterns on the screen and are kept by the screen (in its own browser storage) so they come back after a reload.
+- **Kudos** (شكر لزميل): thank a teammate in the room with a reason chip. The screen shows it, the two avatars meet, and the person thanked gets a toast on their phone.
+- **Graduation finale** (key **G**): everyone lines up in front of the campus, Data Science on the left and Cybersecurity on the right, under a "Class of 2026 · دفعة ٢٠٢٦" banner. After a 3-2-1 countdown the screen downloads `coded-class-of-2026.png`, then the Wall of Wishes scrolls across the sky.
+- **Story card**: on the phone, "Share my card" makes a 1080×1920 PNG with the avatar, name, track and seat, and shares it (or downloads it).
+- **Day themes**: each day of Capstone Week (Sun to Thu, Kuwait time) has a theme and a challenge on the screen, and a "Today's prompt" card on the phone. They are in `js/messages.js → days`.
 - **Everything is saved on the phone** (avatar, seat, capstone checklist, notes) in the browser's local storage, so a student who comes back the next day finds everything as they left it.
 
 ---
@@ -28,6 +33,8 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 5. Paste them into [`js/config.js`](js/config.js) under `firebase:` (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `appId`), then commit.
    The badge on the screen changes to green **LIVE**.
 
+> New features (wishes, kudos) use the existing `events` path with new event types, so the rules need no change.
+
 > These Firebase web keys are not secret. Google expects them in the browser. Access is controlled by the database rules, which only let `@joincoded.com` accounts write, and only to their own seat and profile.
 
 ## 3 · Settings (`js/config.js`)
@@ -35,27 +42,79 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 | Setting | What it does |
 |---|---|
 | `allowedDomains` | Email domains that can sign in. Default `joincoded.com`. If you change it, also change the domain in `database.rules.json`. |
-| `seats` | Rows, seats per row and aisle position, to match the real classroom. |
+| `classroom` | The classroom map (see section 3a). It drives the classroom scene, the seat panel and the phone seat picker. |
+| `seats` | Old simple grid (rows, seats per row, aisle). Only used if `classroom.map` is removed. |
+| `sceneTimes` | Seconds on the street and in the classroom, e.g. `{ street: 45, classroom: 30 }`. |
+| `shortUrl` | A short link shown under the QR code for people who cannot scan. `''` hides it. |
+| `classOf` | Banner text for the finale and the story card. |
+| `finaleAt` | Optional ISO time to start the finale on its own (no phone or keyboard needed). |
 | `currentWeek` / `totalWeeks` | The week progress bar. |
 | `demoDay` | Countdown in the top bar. Set it to `''` to hide it. |
 | `roomId` | Change it, or open `index.html?room=new-name`, to start a fresh room. |
 | `publicUrl` | Set this if the screen is opened from a different address than the one students should use. |
 
-Arabic and English messages, ticker lines and the quick shout chips are in [`js/messages.js`](js/messages.js).
+Arabic and English messages, ticker lines, shout chips, day themes, kudos reasons and the wish blocklist are in [`js/messages.js`](js/messages.js). Arabic speaks to everyone in the polite plural, so it reads the same for everyone.
+
+## 3a · Edit the classroom map
+
+The room is drawn as text in `js/config.js → classroom.map`, one string per row. All rows must be the same length.
+
+```
+'#WSSSSSSSSSSW#BBBB#WWW#',   ← wall with windows (W), the screen (S), a whiteboard (B)
+'#.DDDD..DDDD.P...cCCCC#',   ← desks (D), a plant (P), coffee machine (c) and counter (C)
+'#.hhhh..hhhh..........#',   ← seats (h): this is row A
+...
+'#################dd####',   ← the door (d) where people walk in
+```
+
+| Char | Meaning | Char | Meaning |
+|---|---|---|---|
+| `#` | wall | `.` | floor |
+| `,` | carpet | `~` | rug |
+| `D` | desk | `h` | seat |
+| `S` | screen (on a wall row) | `B` | whiteboard |
+| `W` | window | `d` | door |
+| `P` | plant | `C` / `c` | coffee counter / machine |
+| `L` | shelf or lockers | `T` | instructor table |
+| `X` | column | `K` | sofa |
+
+- **Seat ids are automatic.** Rows of `h` get letters A, B, C… starting from the side named in `front` (`'top'` or `'bottom'`, where the screen is). Seats are numbered 1, 2, 3… from left to right in each row. With the default map this gives A1…F8, the same as before.
+- To force an id, add it to `seatIds` as `"mapRow,mapCol": "A1"` (both counted from 0).
+- Put a `D` row next to each `h` row, on the screen side. Each seat faces its desk.
+- People walk on `. , ~ d h`. Keep a path of floor from the door to every row (an aisle or the side walkway), or new arrivals will jump to their seat instead of walking.
+- The phone seat picker and the seat panel on the screen are built from the same map: they show the seat rows and columns, with gaps where the map has an aisle, and a door marker.
+- Changing the map after people have picked seats can move or remove seat ids. Do it before the event, or reset the room.
+- If you delete `classroom` (or its `map`), the old `seats` grid is used and a simple room is drawn from it.
 
 ## 4 · Keyboard on the big screen
 
 | Key | Action |
 |---|---|
+| **S** | Switch scene now (street ⇄ classroom). A manual switch is kept for at least 20 s. |
+| **L** | Lock the current scene (stop the rotation). Press again to unlock. `index.html?scene=class` opens locked on the classroom. |
+| **G** | Graduation finale and class photo. Press **G** or **Esc** to leave. |
+| **P** | In the finale: retake the photo (new countdown). |
+| **K** | Karak break: everyone in the classroom walks to the coffee corner. |
+| **X** | Hide the last wish from the Wall of Wishes (moderation). |
 | **F** | Full screen |
-| **D** | Demo mode: 18 pretend students arrive. Good for a rehearsal; press again to clear. You can also open `index.html?demo`. |
+| **D** | Demo mode: 18 pretend students arrive, chat, send wishes and kudos. Press again to clear. Also `index.html?demo` (add `&n=40` for more people, `&fast` to seat them at once). |
 | **W** | Fireworks |
-| **H** | Hide or show the panels (only the town shows) |
-| **A** | Admin panel, including **Reset room** to clear all seats and people (with Firebase, sign in with the admin email from the rules) |
+| **H** | Hide or show the panels |
+| **A** | Admin panel: all of the above as buttons, plus **Reset room** (clears seats, people, wishes and kudos) |
+
+A **join** switches to the street so the walk-in is seen (unless the scene is locked). The scene name and the time left are shown in the top bar. Phone-free finale: the admin panel button, `index.html?finale`, or `finaleAt` in the config.
+
+**Screen states.** With 0 people the QR code is big and the hero asks "Who's first in?". From 1 person the seat map and live updates appear. From 45 people the QR shrinks to a "Late?" tile, the seat map shows faces only, and only the newest 18 people walk on the street (everyone is still in the classroom).
 
 ## 5 · Test without Firebase
 
 Open `index.html` in one tab and `join.html` in another tab **of the same browser**. In local mode the two tabs talk to each other, so you can see your avatar walk in.
+
+## Brand assets
+
+- **Logo slot:** put the official files in `assets/brand/` as `coded-logo-white.svg` and `coded-icon.svg`, then swap the text marks marked "Brand slot" in `index.html` (top bar) and `join.html` (phone header) for `<img>` tags. No logo files are included.
+- **Font:** the brand font Neufile Grotesk is listed first in `--sans` (`css/theme.css`). Add licensed woff2 files in `assets/fonts/` with an `@font-face` rule; until then Plus Jakarta Sans from Google Fonts is used.
+- **Colours** are tokens in `css/theme.css`: navy `#14243F`, midnight `#00112F`, DS `#C466EF`, Cyber `#2D4BFD` (with the lighter `--cyber-ink #8FA0FF` for text on dark backgrounds).
 
 ## Files
 
@@ -63,10 +122,14 @@ Open `index.html` in one tab and `join.html` in another tab **of the same browse
 index.html        big screen
 join.html         phone flow
 css/              theme.css (shared), screen.css, join.css
-js/config.js      ← your settings
-js/messages.js    ← Arabic / English wording
+js/config.js      ← your settings (including the classroom map)
+js/messages.js    ← Arabic / English wording, day themes, kudos reasons
+js/layout.js      reads the classroom map: seat ids, seat chart, path finding
 js/pixel.js       pixel sprite engine and Kuwaiti outfits
-js/town.js        the animated town
+js/town.js        the street scene (+ shared name tags and speech bubbles)
+js/classroom.js   the classroom scene
+js/finale.js      the graduation finale and class photo
+js/director.js    scene rotation, pixel transition, wish lanterns
 js/store.js       data: Firebase (live) or localStorage (local)
 js/screen.js      big screen logic
 js/join.js        phone logic

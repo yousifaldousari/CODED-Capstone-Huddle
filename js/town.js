@@ -20,7 +20,7 @@
   let last = 0, T = 0, running = false;
   const chars = new Map();
   const cars = [], parts = [], rockets = [], stars = [], windows = [], lamps = [];
-  let falcon = null, nextFirework = 6, nextFalcon = 12, onTag = null;
+  let falcon = null, nextFirework = 6, nextFalcon = 12, onTag = null, ghost = false, ghostSpr = null;
 
   // ------------------------------------------------------------ STATIC ART
   function drawSky(x) {
@@ -88,7 +88,7 @@
     for (let i = bx + 4; i < bx + w - 4; i += 12) rect(x, '#1a4466', i, 146, 1, 32);
     rect(x, 'rgba(98,255,229,.18)', bx + 4, 146, w - 8, 3);
     // banner
-    rect(x, '#14243F', 198, 138, 84, 9); rect(x, '#C466EF', 198, 138, 42, 1); rect(x, '#2D9BFD', 240, 138, 42, 1);
+    rect(x, '#14243F', 198, 138, 84, 9); rect(x, '#C466EF', 198, 138, 42, 1); rect(x, '#2D4BFD', 240, 138, 42, 1);
     PX.drawText(x, 'CAPSTONE HUB', 240 - PX.textWidth('CAPSTONE HUB') / 2, 140, '#ffffff', 1);
     // door
     rect(x, '#0a1020', 228, 151, 24, 27); rect(x, '#5ff3e0', 230, 153, 9, 25); rect(x, '#5ff3e0', 241, 153, 9, 25);
@@ -218,7 +218,7 @@
     chars.set(p.id, c); return c;
   }
   function removeChar(id) { chars.delete(id); }
-  function say(id, text, secs) { const c = chars.get(id); if (c) c.bubble = { text, until: T + (secs || 7) }; }
+  function say(id, text, secs) { const c = chars.get(id); if (c) c.bubble = { text, start: T, until: T + (secs || 7) }; }
 
   function updateChar(c, dt) {
     if (c.hidden > 0) { c.hidden -= dt; if (c.hidden <= 0) { burst(c.x, c.y - 30, 22, true); } return; }
@@ -242,7 +242,7 @@
   }
 
   // ------------------------------------------------------------ PARTICLES
-  const FW = ['#C466EF', '#2D9BFD', '#62FFE5', '#FAAC37', '#F72961', '#ffffff', '#31CC66'];
+  const FW = ['#C466EF', '#2D4BFD', '#62FFE5', '#FAAC37', '#F72961', '#ffffff', '#31CC66'];
   function burst(x, y, n, small) {
     const col = FW[Math.floor(Math.random() * FW.length)], col2 = FW[Math.floor(Math.random() * FW.length)];
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = small ? rnd(10, 30) : rnd(25, 70); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: small ? rnd(.5, .9) : rnd(1, 1.8), max: 1.8, c: i % 3 ? col : col2 }); }
@@ -277,19 +277,24 @@
 
     const ents = [];
     for (const c of cars) ents.push({ y: c.y, f: () => drawCar(c) });
-    for (const c of chars.values()) if (c.hidden <= 0) ents.push({ y: c.y, f: () => {
+    for (const c of visibleChars()) ents.push({ y: c.y, f: () => {
       PX.drawChar(b, c.look, c.dir, c.path.length ? [0, 1, 0, 2][Math.floor(c.anim) % 4] : 0, c.x, c.y, 1);
     } });
     ents.sort((a, z) => a.y - z.y).forEach((e) => e.f());
+    if (ghost) { // empty room: a "who's first?" silhouette waits at the Capstone Hub door
+      if (!ghostSpr) { const [gc, gx] = mk(16, 24); gx.drawImage(PX.sprite(PX.DEFAULT_LOOK, 'down', 0), 0, 0); gx.globalCompositeOperation = 'source-in'; gx.fillStyle = '#9fb0d6'; gx.fillRect(0, 0, 16, 24); ghostSpr = gc; }
+      b.globalAlpha = .35 + .2 * Math.sin(T * 2.5); b.drawImage(ghostSpr, 232, 162); b.globalAlpha = 1;
+      if (Math.sin(T * 4) > -.3) PX.drawText(b, '?', 239, 151, '#62FFE5', 1);
+    }
 
     // light
     b.globalCompositeOperation = 'lighter';
     const pulse = .55 + .25 * Math.sin(T * 2.2);
-    glow(240, 88, 60, `rgba(98,255,229,${.16 * pulse})`);
-    glow(240, 166, 30, 'rgba(95,243,224,.16)');
-    for (const l of lamps) glow(l.x, l.y + 4, 22, 'rgba(255,214,130,.20)');
-    for (const c of cars) glow(c.x + c.dir * 18, c.y - 4, 12, 'rgba(255,233,168,.22)');
-    for (const c of chars.values()) if (c.glow > 0 && c.hidden <= 0) { glow(c.x, c.y - 10, 16, `rgba(98,255,229,${Math.min(.3, c.glow / 30)})`); if (Math.random() < .3) parts.push({ x: c.x + rnd(-6, 6), y: c.y - rnd(4, 24), vx: 0, vy: -12, life: .6, max: .6, c: '#62FFE5' }); }
+    glow(240, 88, 60, '98,255,229', .16 * pulse);
+    glow(240, 166, 30, '95,243,224', .16);
+    for (const l of lamps) glow(l.x, l.y + 4, 22, '255,214,130', .2);
+    for (const c of cars) glow(c.x + c.dir * 18, c.y - 4, 12, '255,233,168', .22);
+    for (const c of chars.values()) if (c.glow > 0 && c.hidden <= 0) { glow(c.x, c.y - 10, 16, '98,255,229', Math.min(.3, c.glow / 30)); if (Math.random() < .3) parts.push({ x: c.x + rnd(-6, 6), y: c.y - rnd(4, 24), vx: 0, vy: -12, life: .6, max: .6, c: '#62FFE5' }); }
     for (const r of rockets) rect(b, '#fff3c0', Math.round(r.x), Math.round(r.y), 1, 3);
     for (const p of parts) { const a = Math.max(0, p.life / p.max); b.fillStyle = p.c; b.globalAlpha = a; b.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
@@ -300,43 +305,77 @@
     dctx.drawImage(buf, ox, oy, LW * scale, LH * scale);
     hud();
   }
+  // Radial glows are pre-rendered once per (radius, colour) and drawn with alpha.
   const glowCache = new Map();
-  function glow(x, y, r, col) {
-    const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-    b.fillStyle = g; b.fillRect(x - r, y - r, r * 2, r * 2);
+  function glowSprite(r, rgb) {
+    const k = r + '|' + rgb; let g = glowCache.get(k);
+    if (!g) {
+      const [c, cx] = mk(r * 2, r * 2), gr = cx.createRadialGradient(r, r, 0, r, r, r);
+      gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`); cx.fillStyle = gr; cx.fillRect(0, 0, r * 2, r * 2);
+      glowCache.set(k, g = c);
+    }
+    return g;
   }
+  function glowOn(ctx, x, y, r, rgb, a) { ctx.globalAlpha = a; ctx.drawImage(glowSprite(r, rgb), Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = 1; }
+  function glow(x, y, r, rgb, a) { glowOn(b, x, y, r, rgb, a); }
+  global.HuddleGlow = glowOn;
 
+
+  // ------------------------------------------------------------ HUD (shared with the classroom)
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
-  function wrap(text, maxW) { const words = String(text).split(/\s+/); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (dctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines.slice(0, 3); }
+  const AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  const fontFor = (txt, w, px) => AR.test(txt) ? `${w} ${px}px "Tajawal", "Plus Jakarta Sans", sans-serif` : `${w} ${px}px "Plus Jakarta Sans", "Tajawal", sans-serif`;
+  function wrap(x, text, maxW) { const words = String(text).split(/\s+/); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines.slice(0, 3); }
+  function fit(x, text, maxW) { if (x.measureText(text).width <= maxW) return text; let t = text; while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; }
+  const HUD = {
+    roundRect, wrap, fit, isArabic: (t) => AR.test(String(t || '')),
+    /** Name pill centred on (sx, sy). Returns its height. */
+    tag(x, sx, sy, fs, label, color, maxW) {
+      x.font = fontFor(label, 700, fs); x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.direction = AR.test(label) ? 'rtl' : 'ltr';
+      if (maxW) label = fit(x, label, maxW - fs * 1.4);
+      const tw = x.measureText(label).width, pw = tw + fs * 1.4, ph = fs * 1.5;
+      roundRect(x, sx - pw / 2, sy - ph / 2, pw, ph, ph / 2);
+      x.fillStyle = 'rgba(0,17,47,.82)'; x.fill();
+      x.strokeStyle = color; x.lineWidth = Math.max(1.5, fs * .12); x.stroke();
+      x.fillStyle = '#fff'; x.fillText(label, sx, sy + fs * .05);
+      x.direction = 'ltr';
+      return ph;
+    },
+    /** Speech bubble whose tail tip is at (sx, tipY). Arabic is drawn right-to-left. */
+    bubble(x, sx, tipY, fs, text, alpha, maxW) {
+      const rtl = AR.test(text);
+      x.save(); x.globalAlpha = Math.max(0, Math.min(1, alpha));
+      x.font = fontFor(text, 700, fs); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = rtl ? 'rtl' : 'ltr';
+      const lines = wrap(x, text, maxW), lw = Math.max(...lines.map((l) => x.measureText(l).width));
+      const bw = lw + fs * 1.4, lh = fs * 1.32, bh = lines.length * lh + fs * .75, by = tipY - fs * .7 - bh;
+      roundRect(x, sx - bw / 2, by, bw, bh, fs * .5); x.fillStyle = '#fffdf5'; x.fill();
+      x.lineWidth = Math.max(2, fs * .14); x.strokeStyle = '#00112F'; x.stroke();
+      x.beginPath(); x.moveTo(sx - fs * .5, by + bh - 1); x.lineTo(sx, tipY); x.lineTo(sx + fs * .5, by + bh - 1); x.fillStyle = '#fffdf5'; x.fill();
+      x.fillStyle = '#14243F'; lines.forEach((l, i) => x.fillText(l, sx, by + fs * .375 + lh * (i + .5) + fs * .05));
+      x.restore();
+      return bh;
+    },
+    bubbleAlpha(b, T) { return Math.min(1, (b.until - T) * 3, (T - b.start) * 6 + .3); },
+  };
+  global.HuddleHUD = HUD;
 
   function hud() {
-    const fs = Math.max(10, scale * 2.4);
-    dctx.textBaseline = 'middle'; dctx.textAlign = 'center';
-    const list = [...chars.values()].filter((c) => c.hidden <= 0).sort((a, z) => a.y - z.y);
+    const fs = Math.max(12, scale * 3.2);
+    const list = visibleChars().sort((a, z) => a.y - z.y);
     for (const c of list) {
       const sx = ox + c.x * scale, sy = oy + (c.y - 27) * scale;
       const label = global.HuddleUtil ? global.HuddleUtil.firstName(c.name) : c.name;
-      dctx.font = `600 ${fs}px "JetBrains Mono", "Tajawal", monospace`;
-      const tw = dctx.measureText(label).width, pw = tw + fs * 1.6, ph = fs * 1.45;
-      roundRect(dctx, sx - pw / 2, sy - ph / 2, pw, ph, ph / 2);
-      dctx.fillStyle = 'rgba(8,10,30,.72)'; dctx.fill();
       const tc = (global.HUDDLE_CONFIG.tracks[c.track] || {}).color || '#62FFE5';
-      dctx.strokeStyle = tc; dctx.lineWidth = Math.max(1, scale * .3); dctx.stroke();
-      dctx.fillStyle = tc; dctx.beginPath(); dctx.arc(sx - pw / 2 + fs * .55, sy, fs * .22, 0, 7); dctx.fill();
-      dctx.fillStyle = '#fff'; dctx.fillText(label, sx + fs * .25, sy + 1);
-      if (c.bubble && c.bubble.until > T) {
-        const bfs = fs * 1.15; dctx.font = `700 ${bfs}px "Tajawal", "JetBrains Mono", sans-serif`;
-        const lines = wrap(c.bubble.text, scale * 64), lw = Math.max(...lines.map((l) => dctx.measureText(l).width));
-        const bw = lw + bfs * 1.4, bh = lines.length * bfs * 1.35 + bfs * .8, by = sy - ph / 2 - bh - fs * .9;
-        const pop = Math.min(1, (c.bubble.until - T) * 3, (T - (c.bubble.until - 7)) * 6 + .3);
-        dctx.save(); dctx.globalAlpha = Math.max(0, Math.min(1, pop));
-        roundRect(dctx, sx - bw / 2, by, bw, bh, bfs * .5); dctx.fillStyle = '#fffdf5'; dctx.fill();
-        dctx.lineWidth = Math.max(2, scale * .45); dctx.strokeStyle = '#0d0f1c'; dctx.stroke();
-        dctx.beginPath(); dctx.moveTo(sx - fs * .5, by + bh - 1); dctx.lineTo(sx, by + bh + fs * .7); dctx.lineTo(sx + fs * .5, by + bh - 1); dctx.fillStyle = '#fffdf5'; dctx.fill();
-        dctx.fillStyle = '#14243F'; lines.forEach((l, i) => dctx.fillText(l, sx, by + bfs * .4 + bfs * 1.35 * (i + .5) + 1));
-        dctx.restore();
-      }
+      const ph = HUD.tag(dctx, sx, sy, fs, label, tc);
+      if (c.bubble && c.bubble.until > T) HUD.bubble(dctx, sx, sy - ph / 2 - fs * .2, fs * 1.1, c.bubble.text, HUD.bubbleAlpha(c.bubble, T), scale * 64);
     }
+  }
+  // When the room is very full, only the newest walkers stay on the street (the rest are "inside").
+  let maxVisible = Infinity;
+  function visibleChars() {
+    const all = [...chars.values()].filter((c) => c.hidden <= 0);
+    return all.length > maxVisible ? all.slice(all.length - maxVisible) : all;
   }
 
   function update(dt) {
@@ -366,14 +405,27 @@
     requestAnimationFrame(loop);
   }
 
-  function init(canvas) {
+  function init(canvas, opts) {
     display = canvas; dctx = canvas.getContext('2d');
     let bc; [buf, bc] = mk(LW, LH); b = bc;
     buildStatic();
     for (let i = 0; i < 3; i++) spawnCar(true);
     resize(); global.addEventListener('resize', resize);
-    running = true; requestAnimationFrame(loop);
+    if (!(opts && opts.external)) { running = true; requestAnimationFrame(loop); }
   }
 
-  global.Town = { init, addChar, removeChar, say, firework, burst, chars, get count() { return chars.size; }, toScreen: (x, y) => [(ox + x * scale) / dpr, (oy + y * scale) / dpr] };
+  global.Town = {
+    init, update, render, resize, addChar, removeChar, say, firework, burst, chars,
+    get count() { return chars.size; }, get scale() { return scale; }, get dpr() { return dpr; },
+    get layers() { return { sky: skyL, scene: sceneL, w: LW, h: LH }; },
+    set maxVisible(n) { maxVisible = n; },
+    set ghost(v) { ghost = !!v; },
+    /** Make two people walk towards each other on the plaza (kudos). */
+    meet(a, b) {
+      const A = chars.get(a), B = chars.get(b); if (!A || !B || A.hidden > 0 || B.hidden > 0) return;
+      const mx = (A.x + B.x) / 2, my = Math.max(PLAZA.y0, Math.min(PLAZA.y1, (A.y + B.y) / 2));
+      A.path = [[mx - 9, my]]; B.path = [[mx + 9, my]]; A.idle = B.idle = 6;
+    },
+    toScreen: (x, y) => [(ox + x * scale) / dpr, (oy + y * scale) / dpr],
+  };
 })(window);

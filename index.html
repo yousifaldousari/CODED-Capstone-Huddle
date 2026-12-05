@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#14243F">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/screen.css">
 </head>
-<body class="screen">
-  <canvas id="town" aria-label="Pixel-art CODED campus at night"></canvas>
+<body class="screen" data-state="empty">
+  <canvas id="town" aria-label="Pixel-art CODED campus and classroom"></canvas>
   <div class="crt" aria-hidden="true"></div>
 
   <!-- Boot sequence -->
@@ -20,63 +20,83 @@
     <pre id="bootLog"></pre>
   </div>
 
-  <!-- Top terminal bar -->
+  <!-- Top bar -->
   <header class="topbar glass">
-    <div class="dots"><i></i><i></i><i></i></div>
-    <div class="prompt"><span class="c-green">coded@campus</span>:<span class="c-blue">~/capstone</span>$ <span id="cmd">./huddle --live</span><span class="caret">█</span></div>
+    <!-- Brand slot: put the official logo at assets/brand/coded-logo-white.svg and swap this for <img> (see README) -->
+    <div class="brand" aria-label="CODED"><span class="mono">&lt;/&gt;</span> CODED</div>
+    <div class="prompt mono"><span class="c-green">coded@campus</span>:<span class="c-blue">~/capstone</span>$ <span id="cmd">./huddle --live</span><span class="caret">█</span></div>
+    <div class="scene-chip" id="sceneChip" title="S switch scene · L lock"><span class="nm">Street</span><span class="lock">🔒</span><i class="fill"><i id="sceneFill"></i></i></div>
     <div class="week">
       <span class="lbl">WEEK <b id="weekNow">10</b>/<b id="weekTotal">10</b></span>
       <div class="bar" id="weekBar"></div>
     </div>
     <div class="countdown" id="countdown" hidden>
-      <span class="lbl">DEMO DAY <span class="ar">يوم العرض</span></span>
+      <span class="lbl">DEMO DAY <span class="ar" lang="ar">يوم العرض</span></span>
       <b id="cdVal">--</b>
     </div>
-    <div class="clock"><b id="clock">--:--</b><span id="dateAr" class="ar"></span></div>
+    <div class="clock"><b id="clock">--:--</b><span id="dateAr" class="ar" lang="ar"></span></div>
     <div class="mode" id="modeBadge">LIVE</div>
   </header>
 
-  <!-- Hero rotating message -->
+  <!-- Hero: rotating message, day theme, and the big welcome on arrival -->
   <section class="hero" aria-live="polite">
-    <div class="tag" id="heroTag">// capstone_week.init()</div>
-    <h1 class="ar" id="heroAr">كفو عليكم!</h1>
-    <h2 id="heroEn">You crushed it.</h2>
-    <div class="code" id="heroCode"><span class="c-dim">&gt;</span> <span id="heroCodeText"></span><span class="caret">_</span></div>
+    <div class="day" id="day" hidden><span class="mono" id="dayTag"></span><b class="ar" lang="ar" id="dayAr"></b><b id="dayEn"></b></div>
+    <div class="msg">
+      <div class="tag mono" id="heroTag">// capstone_week.init()</div>
+      <h1 class="ar" lang="ar" id="heroAr">كفو عليكم!</h1>
+      <h2 id="heroEn">You crushed it.</h2>
+      <div class="code mono" id="heroCode"><span class="c-dim">&gt;</span> <span id="heroCodeText"></span><span class="caret">_</span></div>
+    </div>
+    <div class="takeover" id="takeover">
+      <canvas id="toAv" class="pixel" width="16" height="24"></canvas>
+      <div class="to-text">
+        <div class="to-hi ar" lang="ar"><span id="toWelcome">يا هلا</span> <bdi id="toName" dir="auto"></bdi> 👋</div>
+        <div class="to-row"><div class="to-track ds" id="toTrack"></div><div class="to-more ar" lang="ar" id="toMore" hidden></div></div>
+      </div>
+    </div>
   </section>
 
   <!-- QR panel -->
   <aside class="panel glass qr-panel">
-    <div class="panel-title"><span>scan_to_enter.sh</span><span class="ar">امسح وادخل</span></div>
+    <div class="panel-title"><span class="mono">scan_to_enter.sh</span><span class="ar" lang="ar">امسح وادخل</span></div>
+    <div class="scan-head">Scan to walk in · <span class="ar" lang="ar">امسح وادخل</span></div>
+    <div class="late">Late? · <span class="ar" lang="ar">متأخرين؟</span></div>
     <div class="qr-wrap"><canvas id="qr" width="300" height="300"></canvas><div class="qr-corner tl"></div><div class="qr-corner tr"></div><div class="qr-corner bl"></div><div class="qr-corner br"></div></div>
-    <div class="qr-url" id="qrUrl"></div>
+    <div class="qr-url mono" id="qrUrl"></div>
     <ol class="steps">
-      <li><b>01</b> Sign in with your CODED Google <span class="ar">سجّل بإيميل كودد</span></li>
-      <li><b>02</b> Build your avatar <span class="ar">صمّم شخصيتك</span></li>
-      <li><b>03</b> Pick your seat <span class="ar">اختر مقعدك</span></li>
+      <li><b>1</b><span>Sign in with your CODED email<span class="ar" lang="ar">الدخول بإيميل كودد</span></span></li>
+      <li><b>2</b><span>Build your avatar<span class="ar" lang="ar">تصميم الشخصية</span></span></li>
+      <li><b>3</b><span>Pick your seat<span class="ar" lang="ar">اختيار المقعد</span></span></li>
     </ol>
     <div class="stats">
-      <div class="stat"><b id="stTotal">0</b><span>in the room<br><i class="ar">بالقاعة</i></span></div>
-      <div class="stat ds"><b id="stDs">0</b><span>Data Science<br><i class="ar">علوم البيانات</i></span></div>
-      <div class="stat cy"><b id="stCy">0</b><span>Cybersecurity<br><i class="ar">الأمن السيبراني</i></span></div>
+      <div class="stat"><b id="stTotal">0</b><span>in the room<i class="ar" lang="ar">بالقاعة</i></span></div>
+      <div class="stat ds"><b id="stDs">0</b><span>Data Science<i class="ar" lang="ar">علوم البيانات</i></span></div>
+      <div class="stat cy"><b id="stCy">0</b><span>Cyber<i class="ar" lang="ar">السيبراني</i></span></div>
     </div>
+    <div class="toasts-head">Latest · <span class="ar" lang="ar">آخر الأخبار</span></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
   </aside>
 
-  <!-- Seat map -->
+  <!-- Seat map (built from HUDDLE_CONFIG.classroom.map) -->
   <aside class="panel glass seat-panel">
-    <div class="panel-title"><span>classroom.map</span><span class="ar">خريطة القاعة</span><span class="pill" id="seatCount">0/48</span></div>
-    <div class="stage">▼ SCREEN · الشاشة ▼</div>
+    <div class="panel-title"><span class="mono">classroom.map</span><span class="ar" lang="ar">خريطة القاعة</span><span class="pill mono" id="seatCount">0/48</span></div>
+    <div class="stage" id="stageTop">▼ SCREEN · <span class="ar" lang="ar">الشاشة</span> ▼</div>
     <div class="seats" id="seats"></div>
-    <div class="legend"><span><i class="ds"></i>DS</span><span><i class="cy"></i>Cyber</span><span><i class="free"></i>Free · متاح</span></div>
+    <div class="stage" id="stageBottom" hidden>▲ SCREEN · <span class="ar" lang="ar">الشاشة</span> ▲</div>
+    <div class="door-mark" id="doorMark" hidden>🚪 Door · <span class="ar" lang="ar">الباب</span></div>
+    <div class="legend"><span><i class="ds"></i>DS</span><span><i class="cy"></i>Cyber</span><span><i class="free"></i>Free · <span class="ar" lang="ar">متاح</span></span></div>
   </aside>
 
   <!-- Ticker -->
-  <footer class="ticker"><div class="ticker-label">LIVE ●</div><div class="ticker-track"><div id="ticker"></div></div></footer>
+  <footer class="ticker"><div class="ticker-label mono">LIVE ●</div><div class="ticker-track"><div id="ticker" dir="ltr"></div></div></footer>
 
-  <div id="toasts" class="toasts"></div>
+  <!-- Finale extras -->
+  <div class="photo-chip" id="photoChip" hidden>📸 Saved · <span class="ar" lang="ar">انحفظت الصورة</span> — coded-class-of-2026.png · <b>P</b> retake · <b>G</b> exit</div>
+  <div class="credits" id="credits" hidden><div class="credits-head">💌 Wall of Wishes · <span class="ar" lang="ar">رسائل الدفعة</span></div><div class="credits-roll"><div id="creditsList"></div></div></div>
 
   <!-- Admin (press A) -->
   <div id="admin" class="admin glass" hidden>
-    <h3>admin.panel <span class="ar">لوحة التحكم</span></h3>
+    <h3>admin.panel <span class="ar" lang="ar">لوحة التحكم</span></h3>
     <p id="adminInfo"></p>
     <div class="admin-row">
       <button id="btnDemo" class="btn">▶ Demo arrivals (D)</button>
@@ -84,17 +104,30 @@
       <button id="btnFull" class="btn">⛶ Fullscreen (F)</button>
     </div>
     <div class="admin-row">
-      <button id="btnReset" class="btn danger">⟲ Reset room — seats & people</button>
+      <button id="btnScene" class="btn">⇄ Switch scene (S)</button>
+      <button id="btnLock" class="btn">🔒 Lock scene (L)</button>
+      <button id="btnKarak" class="btn">☕ Karak break (K)</button>
     </div>
-    <p class="hint">Keys: <b>A</b> admin · <b>D</b> demo · <b>W</b> fireworks · <b>F</b> fullscreen · <b>H</b> hide panels</p>
+    <div class="admin-row">
+      <button id="btnFinale" class="btn primary">🎓 Graduation finale + class photo (G)</button>
+      <button id="btnHideWish" class="btn">✕ Hide last wish (X)</button>
+    </div>
+    <div class="admin-row">
+      <button id="btnReset" class="btn danger">⟲ Reset room: seats, people, wishes</button>
+    </div>
+    <p class="hint">Keys: <b>A</b> admin · <b>S</b> scene · <b>L</b> lock · <b>G</b> finale · <b>P</b> retake photo · <b>D</b> demo · <b>W</b> fireworks · <b>K</b> karak · <b>X</b> hide wish · <b>H</b> hide panels · <b>F</b> fullscreen</p>
   </div>
 
   <script src="js/config.js"></script>
+  <script src="js/layout.js"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="js/pixel.js"></script>
   <script src="js/store.js"></script>
   <script src="js/messages.js"></script>
   <script src="js/town.js"></script>
+  <script src="js/classroom.js"></script>
+  <script src="js/finale.js"></script>
+  <script src="js/director.js"></script>
   <script src="js/screen.js"></script>
 </body>
 </html>

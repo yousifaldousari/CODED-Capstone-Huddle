@@ -3,14 +3,25 @@
    ========================================================================= */
 (function () {
   'use strict';
-  const CFG = window.HUDDLE_CONFIG, M = window.HUDDLE_MESSAGES, U = window.HuddleUtil;
+  const CFG = window.HUDDLE_CONFIG, M = window.HUDDLE_MESSAGES, U = window.HuddleUtil, LAY = window.Layout.get();
   const $ = (id) => document.getElementById(id);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const trackOf = (p) => CFG.tracks[p && p.track] || CFG.tracks.ds;
   let room = { participants: {}, seats: {} };
   const demo = { on: false, people: {}, timer: null, shoutTimer: null };
   const seatEls = {}, seatOwner = {};
-  let loaded = false;
+  let loaded = false, state = '';
   const liveFeed = [];
+  const params = new URLSearchParams(location.search);
+
+  // ---------------------------------------------------------------- SCREEN-SIDE MEMORY (wishes, kudos)
+  const WISH_KEY = 'huddle:wishes:' + Store.ROOM, KUDOS_KEY = 'huddle:kudos:' + Store.ROOM;
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  let wishes = readJSON(WISH_KEY, []), kudosCount = readJSON(KUDOS_KEY, {});
+  const saveWishes = () => { try { localStorage.setItem(WISH_KEY, JSON.stringify(wishes.slice(-200))); } catch (e) {} };
+  const saveKudos = () => { try { localStorage.setItem(KUDOS_KEY, JSON.stringify(kudosCount)); } catch (e) {} };
+  const blocked = (t) => { const s = String(t || '').toLowerCase(); return (M.blocklist || []).some((w) => s.includes(w)); };
 
   // ---------------------------------------------------------------- BOOT
   function boot() {
@@ -20,13 +31,11 @@
       '> loading cohort: cybersecurity .......... OK',
       '> weeks_completed = ' + CFG.currentWeek + '/' + CFG.totalWeeks + ' ............. OK',
       '> starting capstone_huddle --live ........ OK',
-      '',
-      '  أهلاً بكم في أسبوع المشروع النهائي',
     ];
     const pre = $('bootLog'); let i = 0;
     const tick = () => {
-      if (i < lines.length) { pre.textContent += lines[i++] + '\n'; setTimeout(tick, 260); }
-      else setTimeout(() => { $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 1000); Town.firework(); }, 700);
+      if (i < lines.length) { pre.textContent += lines[i++] + '\n'; setTimeout(tick, 240); }
+      else setTimeout(() => { $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 1000); Town.firework(); }, 600);
     };
     tick();
   }
@@ -35,9 +44,10 @@
   function topbar() {
     $('weekNow').textContent = CFG.currentWeek; $('weekTotal').textContent = CFG.totalWeeks;
     $('weekBar').innerHTML = Array.from({ length: CFG.totalWeeks }, (_, i) => `<i class="${i < CFG.currentWeek ? 'on' : ''} ${i === CFG.currentWeek - 1 ? 'now' : ''}"></i>`).join('');
-    const tf = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kuwait' });
-    let df; try { df = new Intl.DateTimeFormat('ar-KW', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuwait' }); } catch (e) { df = null; }
+    const tf = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuwait' });
+    let df; try { df = new Intl.DateTimeFormat('ar-KW-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuwait' }); } catch (e) { df = null; }
     const demoAt = CFG.demoDay ? new Date(CFG.demoDay).getTime() : 0;
+    const finaleAt = CFG.finaleAt ? new Date(CFG.finaleAt).getTime() : 0;
     if (demoAt) $('countdown').hidden = false;
     const upd = () => {
       const now = new Date();
@@ -45,45 +55,80 @@
       if (df) $('dateAr').textContent = df.format(now);
       if (demoAt) {
         let s = Math.floor((demoAt - now.getTime()) / 1000);
-        if (s <= 0) $('cdVal').textContent = 'TODAY! 🎉';
-        else { const d = Math.floor(s / 86400); s %= 86400; const p = (n) => String(n).padStart(2, '0'); $('cdVal').textContent = `${d}d ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; }
+        if (s <= 0) $('cdVal').textContent = 'TODAY!';
+        else { const d = Math.floor(s / 86400); s %= 86400; const p = (n) => String(n).padStart(2, '0'); $('cdVal').textContent = `${d}d ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}`; }
       }
+      if (finaleAt && now.getTime() >= finaleAt && !finale.autoDone) { finale.autoDone = true; if (!finale.on) toggleFinale(); }
     };
     upd(); setInterval(upd, 1000);
     const cmds = ['./huddle --live', 'python train.py --epochs final', 'nmap -sV capstone.local', 'git push origin main', 'docker compose up demo', 'jupyter nbconvert --to slides'];
     let ci = 0; setInterval(() => { $('cmd').textContent = cmds[ci = (ci + 1) % cmds.length]; }, 6000);
   }
 
-  // ---------------------------------------------------------------- HERO
-  function hero() {
-    let i = 0, typing = null;
-    const show = () => {
-      const m = M.hero[i % M.hero.length]; i++;
-      const h = document.querySelector('.hero');
-      h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
-      $('heroTag').textContent = m.tag; $('heroAr').textContent = m.ar; $('heroEn').textContent = m.en;
-      clearInterval(typing); let k = 0; const el = $('heroCodeText'); el.textContent = '';
-      typing = setInterval(() => { el.textContent = m.code.slice(0, ++k); if (k >= m.code.length) clearInterval(typing); }, 38);
-    };
-    show(); setInterval(show, 8000);
+  // ---------------------------------------------------------------- HERO + DAY THEME
+  const today = U.today();
+  function dayStrip() {
+    if (!today) return;
+    $('dayTag').textContent = today.tag;
+    $('dayAr').textContent = today.ar; $('dayEn').textContent = today.en;
+    $('day').hidden = false;
+  }
+  let heroI = 0, typing = null;
+  function heroShow(m) {
+    const h = document.querySelector('.hero');
+    h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
+    $('heroTag').textContent = m.tag; $('heroAr').textContent = m.ar; $('heroEn').textContent = m.en;
+    clearInterval(typing); let k = 0; const el = $('heroCodeText'); el.textContent = '';
+    $('heroCode').hidden = !m.code;
+    if (m.code) typing = setInterval(() => { el.textContent = m.code.slice(0, ++k); if (k >= m.code.length) clearInterval(typing); }, 38);
+    Classroom.setScreenText(m.en);
+  }
+  function heroNext() {
+    if (state === 'empty') { heroShow({ tag: '// waiting_for(first_arrival)', ar: 'منو أول الواصلين؟', en: "Who's first in?", code: 'scan(qr) && walk_in()' }); return; }
+    heroI++;
+    if (today && heroI % 4 === 0) heroShow({ tag: today.tag, ar: today.challenge.ar, en: today.challenge.en, code: '' });
+    else heroShow(M.hero[heroI % M.hero.length]);
+  }
+  function hero() { heroNext(); setInterval(() => { if (!takeover.on) heroNext(); }, 8000); }
+
+  // Big "welcome" takeover of the hero when someone joins (4 s)
+  const takeover = { on: false, t: null, extra: 0 };
+  function showTakeover(p) {
+    if (finale.on) return;
+    const h = document.querySelector('.hero');
+    takeover.extra = takeover.on ? takeover.extra + 1 : 0; takeover.on = true;
+    const cv = $('toAv'), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv.width, cv.height);
+    PX.drawChar(x, PX.normalizeLook(p.look), 'down', 0, 8, 24, 1);
+    const tr = trackOf(p);
+    $('toName').textContent = U.firstName(p.name);
+    $('toWelcome').textContent = pick(M.welcomes);
+    $('toTrack').textContent = `${tr.icon} ${tr.en} · ${tr.ar}`; $('toTrack').className = 'to-track ' + (p.track === 'cyber' ? 'cy' : 'ds');
+    $('toMore').textContent = takeover.extra ? `+${takeover.extra} · وياهم` : ''; $('toMore').hidden = !takeover.extra;
+    h.classList.add('arrival'); $('takeover').classList.remove('pop'); void $('takeover').offsetWidth; $('takeover').classList.add('pop');
+    // shrink the greeting until it fits next to the avatar
+    const hi = document.querySelector('.to-hi'), room = h.clientWidth - $('toAv').offsetWidth - 40;
+    let fs = 5.5; hi.style.fontSize = fs + 'rem';
+    while (hi.scrollWidth > room && fs > 3) { fs -= .25; hi.style.fontSize = fs + 'rem'; }
+    clearTimeout(takeover.t);
+    takeover.t = setTimeout(() => { takeover.on = false; h.classList.remove('arrival'); heroNext(); }, 4000);
   }
 
   // ---------------------------------------------------------------- TICKER
   function ticker() {
     const el = $('ticker');
     const build = () => {
-      const live = liveFeed.slice(-6).reverse().map((t) => `<span class="live">${esc(t)}</span>`);
-      const base = M.ticker.map((t) => `<span>${esc(t)}</span>`);
+      const live = liveFeed.slice(-6).reverse().map((t) => `<span class="live"><bdi dir="auto">${esc(t)}</bdi></span>`);
+      const base = M.ticker.map((t) => `<span><bdi dir="auto">${esc(t)}</bdi></span>`);
       el.innerHTML = live.concat(base).join('');
     };
     build(); el.addEventListener('animationiteration', build);
   }
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // ---------------------------------------------------------------- QR
   function drawQR() {
     const url = U.joinUrl();
-    $('qrUrl').textContent = url.replace(/^https?:\/\//, '');
+    $('qrUrl').textContent = CFG.shortUrl || url.replace(/^https?:\/\//, '');
+    if (CFG.shortUrl) $('qrUrl').classList.add('short');
     const q = qrcode(0, 'Q'); q.addData(url); q.make();
     const n = q.getModuleCount(), cell = 10, cv = $('qr'), x = cv.getContext('2d');
     cv.width = cv.height = n * cell;
@@ -93,27 +138,36 @@
       x.fillStyle = finder ? '#004AA3' : '#14243F';
       x.fillRect(c * cell, r * cell, cell, cell);
     }
-    // centre badge
     const s = Math.round(n * .2) * cell, o = (cv.width - s) / 2;
     x.fillStyle = '#fff'; x.fillRect(o - cell * .6, o - cell * .6, s + cell * 1.2, s + cell * 1.2);
     x.fillStyle = '#14243F'; x.beginPath(); x.roundRect ? x.roundRect(o, o, s, s, cell * 1.2) : x.rect(o, o, s, s); x.fill();
-    x.fillStyle = '#62FFE5'; x.font = `800 ${s * .42}px JetBrains Mono, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('</>', cv.width / 2, cv.height / 2 + 2);
+    x.fillStyle = '#62FFE5'; x.font = `800 ${s * .42}px "JetBrains Mono", monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('</>', cv.width / 2, cv.height / 2 + 2);
   }
 
-  // ---------------------------------------------------------------- SEATS
+  // ---------------------------------------------------------------- SEAT PANEL (from the classroom map)
   function buildSeats() {
-    const { rows, perRow, aisleAfter } = CFG.seats, g = $('seats');
-    g.style.gridTemplateColumns = Array.from({ length: perRow + (aisleAfter ? 1 : 0) }, (_, i) => (aisleAfter && i === aisleAfter ? '.35fr' : '1fr')).join(' ');
+    const g = $('seats'), ncols = LAY.chart.length ? LAY.chart[0].cells.length : 0;
+    g.style.gridTemplateColumns = '1.6rem ' + (LAY.chart[0] ? LAY.chart[0].cells.map((c) => (c === null ? '.5rem' : '1fr')).join(' ') : '');
     g.innerHTML = '';
-    for (let r = 0; r < rows; r++) for (let c = 1; c <= perRow; c++) {
-      if (aisleAfter && c === aisleAfter + 1) { const a = document.createElement('div'); a.className = 'aisle'; g.appendChild(a); }
-      const id = String.fromCharCode(65 + r) + c, el = document.createElement('div');
-      el.className = 'seat'; el.innerHTML = `<span class="id">${id}</span>`; g.appendChild(el); seatEls[id] = el;
-    }
+    LAY.chart.forEach((row) => {
+      const lt = document.createElement('div'); lt.className = 'rowl'; lt.textContent = row.letter; g.appendChild(lt);
+      row.cells.forEach((s) => {
+        if (s === null) { const a = document.createElement('div'); a.className = 'aisle'; g.appendChild(a); return; }
+        const el = document.createElement('div');
+        if (!s) { el.className = 'seat none'; g.appendChild(el); return; }
+        el.className = 'seat'; el.innerHTML = `<span class="id">${esc(s.id)}</span>`; g.appendChild(el); seatEls[s.id] = el;
+      });
+    });
+    $('seatCount').textContent = `0/${LAY.seats.length}`;
+    const screenTop = LAY.front !== 'bottom';
+    $('stageTop').hidden = !screenTop; $('stageBottom').hidden = screenTop;
+    const ds = LAY.doorSide || '';
+    $('doorMark').hidden = !ds; $('doorMark').className = 'door-mark ' + ds.replace('-', ' ');
+    if (ncols === 0) $('seats').textContent = '—';
   }
-  function bust(look, w) {
+  function bust(look, w, dir) {
     const c = document.createElement('canvas'); c.width = 16; c.height = 20; c.className = 'pixel';
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(PX.sprite(PX.normalizeLook(look), 'down', 0), 0, 0);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(PX.sprite(PX.normalizeLook(look), dir || 'down', 0), 0, 0);
     if (w) c.style.width = w; return c;
   }
 
@@ -123,75 +177,199 @@
     for (const [uid, p] of Object.entries(demo.people)) if (p.seat && !s[p.seat]) s[p.seat] = uid;
     return s;
   }
+  function peopleWithSeats() {
+    const P = people(), S = seats(), out = {};
+    for (const [uid, p] of Object.entries(P)) if (p && p.name) out[uid] = Object.assign({}, p, { seat: null });
+    for (const [sid, uid] of Object.entries(S)) if (out[uid] && LAY.byId[sid]) out[uid].seat = sid;
+    return out;
+  }
 
   function render() {
     const P = people(), S = seats();
     let taken = 0;
     for (const [id, el] of Object.entries(seatEls)) {
       const uid = S[id], p = uid && P[uid];
-      const sig = p ? uid + JSON.stringify(p.look) + p.name : '';
+      const sig = p ? uid + JSON.stringify(p.look) + p.name + p.track : '';
       if (seatOwner[id] === sig) { if (p) taken++; continue; }
       const wasEmpty = !seatOwner[id];
       seatOwner[id] = sig;
       el.className = 'seat';
-      el.innerHTML = `<span class="id">${id}</span>`;
+      el.innerHTML = `<span class="id">${esc(id)}</span>`;
       if (p) {
         taken++;
         el.classList.add('taken', p.track === 'cyber' ? 'cyber' : 'ds');
-        el.appendChild(bust(p.look));
-        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = U.firstName(p.name); el.appendChild(nm);
+        el.appendChild(bust(p.look)); el.title = p.name;
         if (loaded && wasEmpty) el.classList.add('pop');
       }
     }
     $('seatCount').textContent = `${taken}/${Object.keys(seatEls).length}`;
-    const list = Object.values(P);
+    const list = Object.values(P).filter((p) => p && p.name);
     setStat('stTotal', list.length); setStat('stDs', list.filter((p) => p.track !== 'cyber').length); setStat('stCy', list.filter((p) => p.track === 'cyber').length);
+    setState(list.length);
 
-    // town sync
+    // street
     for (const [uid, p] of Object.entries(P)) {
       if (!p || !p.name) continue;
       if (!Town.chars.has(uid)) Town.addChar({ id: uid, name: p.name, track: p.track, look: p.look }, { arrive: loaded });
       else Town.addChar({ id: uid, name: p.name, track: p.track, look: p.look });
     }
     for (const uid of [...Town.chars.keys()]) if (!P[uid]) Town.removeChar(uid);
+    // classroom
+    Classroom.sync(peopleWithSeats(), { arrive: loaded });
     loaded = true;
   }
   function setStat(id, v) { const el = $(id); if (el.textContent !== String(v)) { el.textContent = v; const s = el.parentElement; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } }
 
-  // ---------------------------------------------------------------- EVENTS
-  function toast(p, line1, line2) {
-    const t = document.createElement('div'); t.className = 'toast ' + (p && p.track === 'cyber' ? 'cyber' : 'ds');
-    if (p && p.look) t.appendChild(bust(p.look));
-    const box = document.createElement('div'); box.innerHTML = `<div class="t1">${line1}</div><div class="t2">${line2 || ''}</div>`; t.appendChild(box);
-    const wrap = $('toasts'); wrap.appendChild(t);
-    while (wrap.children.length > 3) wrap.firstChild.remove();
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 6500);
+  // 0 people → big QR; 45+ → QR shrinks to a corner and only 18 walk the street
+  function setState(n) {
+    const s = n === 0 ? 'empty' : n >= 45 ? 'full' : 'filling';
+    if (s === state) return;
+    const wasEmpty = state === 'empty'; state = s;
+    document.body.dataset.state = s;
+    Town.maxVisible = s === 'full' ? 18 : Infinity;
+    Town.ghost = s === 'empty';
+    if (s === 'empty' || wasEmpty) { if (!takeover.on) heroNext(); }
+    requestAnimationFrame(insets);
   }
+
+  // The classroom is drawn in the space the panels leave free
+  function insets() {
+    const qr = document.querySelector('.qr-panel'), tb = document.querySelector('.topbar'), tk = document.querySelector('.ticker');
+    const hidden = document.body.classList.contains('hide-panels');
+    const l = hidden || !qr ? 0 : qr.getBoundingClientRect().right + 12;
+    Classroom.setInsets({ l, t: tb.getBoundingClientRect().bottom + 10, r: 16, b: innerHeight - tk.getBoundingClientRect().top + 10 });
+  }
+
+  // ---------------------------------------------------------------- TOASTS (QR column, max 2, batched)
+  const tq = []; let tPump = null;
+  function queueToast(item) { tq.push(item); if (!tPump) pumpToast(); }
+  function pumpToast() {
+    if (!tq.length) { tPump = null; return; }
+    const it = tq.shift();
+    if (it.kind === 'join') {
+      const more = []; for (let i = tq.length - 1; i >= 0; i--) if (tq[i].kind === 'join') more.unshift(tq.splice(i, 1)[0]);
+      const all = [it].concat(more), names = all.map((x) => U.firstName(x.p.name));
+      if (all.length === 1) {
+        const tr = trackOf(it.p);
+        showToast(it.p, `<bdi>${esc(names[0])}</bdi> joined`, `<span class="ar">${esc(pick(M.welcomes))} <bdi>${esc(names[0])}</bdi> 👋</span> · ${tr.icon} ${tr.short || tr.en}`);
+      } else {
+        const shown = names.slice(0, 2).map((n) => `<bdi>${esc(n)}</bdi>`).join(', ');
+        showToast(it.p, `${shown}${all.length > 2 ? ' +' + (all.length - 2) : ''} joined`, `<span class="ar">${esc(pick(M.welcomes))}، نوّرتوا 👋</span>`);
+      }
+    } else showToast(it.p, it.l1, it.l2, it.cls);
+    tPump = setTimeout(pumpToast, 2500);
+  }
+  function showToast(p, line1, line2, cls) {
+    const t = document.createElement('div'); t.className = 'toast ' + (cls || (p && p.track === 'cyber' ? 'cyber' : 'ds'));
+    if (p && p.look) t.appendChild(bust(p.look));
+    const box = document.createElement('div'); box.className = 'tb'; box.innerHTML = `<div class="t1">${line1}</div><div class="t2">${line2 || ''}</div>`; t.appendChild(box);
+    const wrap = $('toasts'); wrap.prepend(t);
+    while (wrap.children.length > 2) wrap.lastChild.remove();
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 9000);
+  }
+
+  // ---------------------------------------------------------------- EVENTS
+  const seenEv = new Set();
   function onEvent(ev) {
     if (!ev || !ev.uid) return;
-    const p = people()[ev.uid] || { name: ev.name };
-    const first = esc(U.firstName(p.name || ev.name || ''));
-    const tr = CFG.tracks[p.track] || CFG.tracks.ds;
+    const key = ev.id || (ev.uid + ev.type + ev.ts + ev.text);
+    if (seenEv.has(key)) return; seenEv.add(key);
+    const P = people(), p = P[ev.uid] || { name: ev.name };
+    const nm = U.firstName(p.name || ev.name || '');
+    const tr = trackOf(p);
     if (ev.type === 'join') {
-      toast(p, `${first} joined the huddle`, `<span class="ar">${pick(M.welcomes)} يا ${first}!</span> · ${tr.en}`);
-      liveFeed.push(`🎉 ${U.firstName(p.name || ev.name)} joined · انضم`);
+      queueToast({ kind: 'join', p });
+      liveFeed.push(`🎉 هلا بـ ${nm} · joined`);
+      Director.showStreet(16);
+      showTakeover(p);
       Town.firework(); setTimeout(() => Town.firework(), 500);
-      setTimeout(() => Town.say(ev.uid, pick(M.welcomes) + '! 👋', 5), 600);
+      setTimeout(() => Town.say(ev.uid, pick(M.welcomes) + ' 👋', 5), 600);
     } else if (ev.type === 'seat') {
-      toast(p, `${first} → seat ${esc(ev.text)}`, `<span class="ar">اختار مقعده/مقعدها</span> · ${tr.icon} ${tr.en}`);
-      liveFeed.push(`💺 ${U.firstName(p.name || ev.name)} · ${ev.text}`);
+      queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi>`, l2: `<span class="ar">نوّرتوا القاعة</span> · ${tr.icon} ${tr.short || tr.en}` });
+      liveFeed.push(`💺 ${nm} · ${ev.text}`);
     } else if (ev.type === 'shout') {
-      Town.say(ev.uid, ev.text, 8);
-      liveFeed.push(`💬 ${U.firstName(p.name || ev.name)}: ${ev.text}`);
+      Town.say(ev.uid, ev.text, 8); Classroom.say(ev.uid, ev.text, 8);
+      liveFeed.push(`💬 ${nm}: ${ev.text}`);
     } else if (ev.type === 'hype') {
-      Town.say(ev.uid, '🔥 HYPE! 🔥', 4);
+      Town.say(ev.uid, '🔥 HYPE! 🔥', 4); Classroom.say(ev.uid, '🔥 HYPE! 🔥', 4);
       for (let i = 0; i < 3; i++) setTimeout(() => Town.firework(), i * 350);
+    } else if (ev.type === 'wish') {
+      const text = String(ev.text || '').trim(); if (!text || blocked(text)) return;
+      const w = { id: key, uid: ev.uid, name: nm, track: p.track, text, ts: ev.ts || Date.now() };
+      if (!wishes.some((x) => x.id === w.id)) { wishes.push(w); saveWishes(); }
+      Director.wish(w);
+      liveFeed.push(`💌 ${nm}: ${text}`);
+    } else if (ev.type === 'kudos') {
+      const [to, reason] = String(ev.text || '').split('|');
+      const q = P[to]; if (!q || to === ev.uid) return;
+      const r = (M.kudos || []).find((k) => k.key === reason) || { ar: '', en: '' };
+      kudosCount[to] = (kudosCount[to] || 0) + 1; saveKudos();
+      const tn = U.firstName(q.name);
+      queueToast({ p: q, cls: 'kudos', l1: `⭐ Kudos → <bdi>${esc(tn)}</bdi>`, l2: `from <bdi>${esc(nm)}</bdi>` + (r.ar ? ` · <span class="ar">${esc(r.ar)}</span>` : '') });
+      liveFeed.push(`⭐ ${nm} → ${tn}${r.ar ? ' · ' + r.ar : ''}`);
+      Town.meet(ev.uid, to); Town.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6); Classroom.kudos(ev.uid, to); Classroom.say(to, '⭐ ' + (r.ar || 'Kudos!'), 6);
+    }
+  }
+
+  // Wishes keep floating now and then, even after a reload
+  function refloat() {
+    setInterval(() => { if (!finale.on && wishes.length && Director.lanternsBusy === 0) Director.wish(pick(wishes.slice(-60))); }, 40000);
+    if (wishes.length) setTimeout(() => wishes.slice(-2).forEach((w) => Director.wish(w)), 9000);
+  }
+
+  // ---------------------------------------------------------------- SCENES
+  function sceneLabel(st) {
+    const el = $('sceneChip');
+    const name = st.scene === 'class' ? '🏫 Classroom · داخل القاعة' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
+    el.querySelector('.nm').textContent = name;
+    el.classList.toggle('locked', st.locked);
+    document.body.classList.toggle('scene-class', st.scene === 'class');
+  }
+  setInterval(() => { const st = Director.state; const f = $('sceneFill'); if (f) f.style.width = (st.locked || st.scene === 'finale' ? 100 : Math.max(0, Math.min(100, 100 * st.left / st.total))) + '%'; }, 250);
+
+  // ---------------------------------------------------------------- FINALE
+  const finale = { on: false, autoDone: false };
+  function toggleFinale() {
+    finale.on = !finale.on;
+    document.body.classList.toggle('finale', finale.on);
+    $('credits').hidden = true; $('photoChip').hidden = true;
+    if (finale.on) {
+      const PS = people(), list = Object.entries(PS).filter(([, p]) => p && p.name).map(([id, p]) => ({ id, name: p.name, track: p.track, look: p.look, kudos: kudosCount[id] || 0 }));
+      list.sort((a, z) => String(a.name).localeCompare(String(z.name)));
+      Finale.start(list, onPhoto);
+      Director.setFinale(true);
+    } else Director.setFinale(false);
+  }
+  function onPhoto(blob) {
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'coded-class-of-2026.png';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    } catch (e) { console.warn(e); }
+    $('photoChip').hidden = false;
+    // credits: the Wall of Wishes
+    if (wishes.length) {
+      const c = $('creditsList'); c.innerHTML = '';
+      wishes.slice(-80).forEach((w) => { const d = document.createElement('div'); d.className = 'cw'; d.innerHTML = `💌 <p dir="auto">${esc(w.text)}</p><b dir="auto">— ${esc(w.name)}</b>`; c.appendChild(d); });
+      c.style.animationDuration = Math.max(30, wishes.slice(-80).length * 9) + 's';
+      $('credits').hidden = false;
     }
   }
 
   // ---------------------------------------------------------------- DEMO
-  const NAMES_M = ['Abdullah', 'Fahad', 'Yousif', 'Mohammad', 'Khaled', 'Ahmad', 'Hamad', 'Salem', 'Bader', 'Mishari', 'Nasser', 'Ali'];
-  const NAMES_F = ['Fatima', 'Noura', 'Sara', 'Dana', 'Maryam', 'Lulwa', 'Hessa', 'Shaikha', 'Rawan', 'Ghala', 'Aisha', 'Reem'];
+  const NAMES_M = ['Abdullah', 'Fahad', 'Yousif', 'Mohammad', 'Khaled', 'Ahmad', 'Hamad', 'Salem', 'Bader', 'Mishari', 'Nasser', 'Ali', 'Saud', 'Faisal', 'Omar', 'Jassim', 'Talal', 'Hamoud', 'Yaqoub', 'Meshal', 'Abdulaziz', 'Turki', 'Bandar', 'Hussain', 'Majed', 'Ibrahim'];
+  const NAMES_F = ['Fatima', 'Noura', 'Sara', 'Dana', 'Maryam', 'Lulwa', 'Hessa', 'Shaikha', 'Rawan', 'Ghala', 'Aisha', 'Reem', 'Latifa', 'Munira', 'Haya', 'Dalal', 'Jana', 'Lama', 'Shahad', 'Asma', 'Mai', 'Bashayer', 'Zainab', 'Hanan', 'Amna', 'Hind'];
+  // draw demo names without replacement, so no two demo people share a name
+  const nameBag = { m: null, f: null };
+  function demoGender() { // random, but switch lists once one runs out (52 names ≥ 48 seats)
+    const f = Math.random() < .5, k = f ? 'f' : 'm', o = f ? 'm' : 'f';
+    return nameBag[k] && !nameBag[k].length && (!nameBag[o] || nameBag[o].length) ? !f : f;
+  }
+  function demoName(f) {
+    const k = f ? 'f' : 'm', src = f ? NAMES_F : NAMES_M;
+    if (!nameBag[k] || !nameBag[k].length) nameBag[k] = src.slice().sort(() => Math.random() - .5);
+    return nameBag[k].pop();
+  }
+  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for every late night, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Proud of us.'];
   function demoLook(f) {
     const style = f ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit']); const w = PX.WARDROBE[style];
     return PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] });
@@ -200,19 +378,28 @@
     demo.on = !demo.on; badge();
     clearInterval(demo.timer); clearInterval(demo.shoutTimer);
     if (!demo.on) { demo.people = {}; render(); return; }
+    nameBag.m = null; nameBag.f = null;
     const free = U.seatIds().filter((s) => !room.seats[s]).sort(() => Math.random() - .5);
+    const total = +(params.get('n') || 18);
     let n = 0;
-    demo.timer = setInterval(() => {
-      if (n >= 18 || !free.length) return clearInterval(demo.timer);
-      const f = Math.random() < .5, id = 'demo' + n++;
-      const p = { name: pick(f ? NAMES_F : NAMES_M), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: free.pop() };
+    const add = () => {
+      if (n >= total || !free.length) return clearInterval(demo.timer);
+      const f = demoGender(), id = 'demo' + n++;
+      const p = { name: demoName(f), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: null };
       demo.people[id] = p; render();
-      onEvent({ uid: id, type: 'join', name: p.name });
-      setTimeout(() => onEvent({ uid: id, type: 'seat', name: p.name, text: p.seat }), 3500);
-    }, 2200);
+      onEvent({ uid: id, type: 'join', name: p.name, id: id + 'j' });
+      const seat = free.pop();
+      setTimeout(() => { if (!demo.people[id]) return; p.seat = seat; render(); onEvent({ uid: id, type: 'seat', name: p.name, text: seat, id: id + 's' }); }, 3500);
+    };
+    if (params.has('fast')) { while (n < total && free.length) { const f = demoGender(), id = 'demo' + n++; demo.people[id] = { name: demoName(f), track: Math.random() < .5 ? 'ds' : 'cyber', look: demoLook(f), seat: free.pop() }; } render(); }
+    else demo.timer = setInterval(add, 2200);
+    let k = 0;
     demo.shoutTimer = setInterval(() => {
       const ids = Object.keys(demo.people); if (!ids.length) return;
-      onEvent({ uid: pick(ids), type: Math.random() < .15 ? 'hype' : 'shout', text: pick(M.shouts) });
+      const r = Math.random(), uid = pick(ids); k++;
+      if (r < .12) onEvent({ uid, type: 'wish', text: pick(DEMO_WISHES), id: 'dw' + k });
+      else if (r < .22 && ids.length > 1) { let to = pick(ids); if (to === uid) to = ids[(ids.indexOf(uid) + 1) % ids.length]; onEvent({ uid, type: 'kudos', text: to + '|' + pick(M.kudos).key, id: 'dk' + k }); }
+      else onEvent({ uid, type: r < .3 ? 'hype' : 'shout', text: pick(M.shouts), id: 'ds' + k });
     }, 3200);
   }
   function badge() {
@@ -226,32 +413,50 @@
   function admin() {
     const box = $('admin');
     const toggle = () => { box.hidden = !box.hidden; document.body.classList.toggle('show-cursor', !box.hidden); $('adminInfo').innerHTML =
-      `Mode: <b>${Store.mode}</b> · Room: <b>${Store.ROOM}</b><br>Join link: <b>${esc(U.joinUrl())}</b>` +
-      (Store.mode === 'local' ? '<br><span style="color:#FAAC37">Local mode — phones save on their own device but cannot reach this screen. Add your Firebase keys to js/config.js to go live.</span>' : ''); };
-    $('btnDemo').onclick = toggleDemo; $('btnFire').onclick = () => { for (let i = 0; i < 5; i++) setTimeout(() => Town.firework(), i * 300); };
-    $('btnFull').onclick = full;
+      `Mode: <b>${Store.mode}</b> · Room: <b>${esc(Store.ROOM)}</b> · Seats: <b>${LAY.seats.length}</b><br>Join link: <b>${esc(U.joinUrl())}</b>` +
+      (Store.mode === 'local' ? '<br><span class="warn">Local mode: phones save on their own device but cannot reach this screen. Add your Firebase keys to js/config.js to go live.</span>' : ''); };
+    const fire = () => { for (let i = 0; i < 5; i++) setTimeout(() => Town.firework(), i * 300); };
+    $('btnDemo').onclick = toggleDemo; $('btnFire').onclick = fire; $('btnFull').onclick = full;
+    $('btnScene').onclick = () => Director.toggle(); $('btnLock').onclick = () => Director.lock();
+    $('btnFinale').onclick = () => { box.hidden = true; toggleFinale(); };
+    $('btnKarak').onclick = () => { Director.lock(false); if (Director.scene !== 'class') Director.toggle(); Classroom.coffeeBreak(true); };
+    $('btnHideWish').onclick = hideLastWish;
     $('btnReset').onclick = async () => {
-      if (!confirm('Reset this room? All seats and people will be cleared from the screen.')) return;
-      try { if (Store.mode === 'firebase' && !Store.user) await Store.signIn(); await Store.adminReset(); Object.keys(seatOwner).forEach((k) => delete seatOwner[k]); for (const id of [...Town.chars.keys()]) Town.removeChar(id); render(); }
-      catch (e) { alert('Reset failed: ' + (e.message || e) + '\nOnly the admin emails in the database rules can reset.'); }
+      if (!confirm('Reset this room? All seats, people, wishes and kudos will be cleared from the screen.')) return;
+      try {
+        if (Store.mode === 'firebase' && !Store.user) await Store.signIn(); await Store.adminReset();
+        Object.keys(seatOwner).forEach((k) => delete seatOwner[k]); for (const id of [...Town.chars.keys()]) Town.removeChar(id);
+        wishes = []; kudosCount = {}; saveWishes(); saveKudos(); Director.clearWishes(); render();
+      } catch (e) { alert('Reset failed: ' + (e.message || e) + '\nOnly the admin emails in the database rules can reset.'); }
     };
     addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 'a') toggle(); else if (k === 'd') toggleDemo(); else if (k === 'f') full();
-      else if (k === 'w') $('btnFire').onclick(); else if (k === 'h') document.body.classList.toggle('hide-panels');
-      else if (k === 'escape') box.hidden = true;
+      else if (k === 'w') fire(); else if (k === 'h') { document.body.classList.toggle('hide-panels'); requestAnimationFrame(insets); }
+      else if (k === 's') { if (!finale.on) Director.toggle(); } else if (k === 'l') Director.lock();
+      else if (k === 'g') toggleFinale(); else if (k === 'p' && finale.on) { finale.on = false; toggleFinale(); }
+      else if (k === 'x') hideLastWish(); else if (k === 'k') $('btnKarak').onclick();
+      else if (k === 'escape') { box.hidden = true; if (finale.on) toggleFinale(); }
     });
     let hideT; addEventListener('mousemove', () => { document.body.classList.add('show-cursor'); clearTimeout(hideT); hideT = setTimeout(() => box.hidden && document.body.classList.remove('show-cursor'), 2000); });
   }
+  function hideLastWish() { const w = wishes.pop(); if (!w) return; saveWishes(); Director.clearWishes((x) => x.id === w.id); }
   function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
 
   // ---------------------------------------------------------------- START
-  Town.init($('town'));
-  boot(); topbar(); hero(); ticker(); buildSeats(); admin();
+  Director.init($('town'));
+  Finale.init($('town'));
+  Director.onChange((st) => { sceneLabel(st); requestAnimationFrame(insets); });
+  sceneLabel(Director.state);
+  boot(); topbar(); dayStrip(); buildSeats(); setState(0); hero(); ticker(); admin(); refloat();
+  addEventListener('resize', () => requestAnimationFrame(insets));
+  setTimeout(insets, 50);
   try { drawQR(); } catch (e) { console.error(e); }
   Store.on('room', (st) => { room = st; render(); });
   Store.on('event', onEvent);
   Store.init().then(() => { badge(); render(); }).catch((e) => { console.error(e); badge(); });
-  if (new URLSearchParams(location.search).has('demo')) setTimeout(toggleDemo, 3000);
+  if (params.has('demo')) setTimeout(toggleDemo, params.has('fast') ? 100 : 3000);
+  if (params.has('finale')) setTimeout(toggleFinale, params.has('fast') ? 1500 : 4000);
+  window.HuddleScreen = { toggleFinale, toggleDemo, get state() { return state; } };
 })();

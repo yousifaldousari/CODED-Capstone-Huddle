@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Join · CODED Capstone Huddle</title>
-<meta name="theme-color" content="#0a1230">
+<meta name="theme-color" content="#14243F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/join.css">
 </head>
@@ -17,92 +17,97 @@
   <div class="bg-grid" aria-hidden="true"></div>
 
   <header class="jtop">
-    <div class="logo"><img src="assets/favicon.svg" alt=""> <span>CODED<b>.huddle</b></span></div>
-    <div class="room" id="roomTag">#room</div>
+    <!-- Brand slot: swap for <img src="assets/brand/coded-logo-white.svg" alt="CODED" height="22"> when the official logo is added (see README) -->
+    <div class="logo"><span class="mark mono">&lt;/&gt;</span><span class="word">CODED</span><i></i><span class="prod">Capstone Huddle</span></div>
+    <div class="room mono" id="roomTag">#room</div>
   </header>
 
   <main>
     <!-- ============ LOGIN ============ -->
     <section class="screen-s" id="sLogin">
-      <pre class="term" id="term"></pre>
-      <h1 class="title ar">أسبوع المشروع النهائي</h1>
-      <h2 class="subtitle">CAPSTONE WEEK</h2>
-      <p class="lead">Data Science × Cybersecurity · <span class="ar">١٠ أسابيع… وهذا خط النهاية</span></p>
-      <canvas id="parade" class="pixel parade" width="240" height="40"></canvas>
+      <h1 class="title ar" lang="ar">أسبوع المشروع النهائي</h1>
+      <p class="subtitle">CAPSTONE WEEK · <span>Data Science × Cybersecurity</span></p>
 
       <div class="card glass">
         <div id="loginGoogle">
-          <button class="gbtn" id="btnGoogle"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-            <span>Sign in with Google</span></button>
-          <p class="hint">Use your CODED email <b id="domHint">@joincoded.com</b><br><span class="ar">سجّل دخولك بإيميل كودد</span></p>
+          <button class="gbtn" id="btnGoogle"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            <span>Sign in with Google</span><span class="ar" lang="ar">الدخول بحساب Google</span></button>
+          <p class="hint">Use your CODED email <b id="domHint" class="mono">@joincoded.com</b><br><span class="ar" lang="ar">الدخول بإيميل كودد</span></p>
         </div>
         <form id="loginLocal" hidden>
-          <label>CODED email <span class="ar">الإيميل</span><input id="inEmail" type="email" autocomplete="email" placeholder="name@joincoded.com" required></label>
-          <label>Your name <span class="ar">اسمك</span><input id="inName" type="text" autocomplete="name" maxlength="40" placeholder="Fatima Alenezi" required></label>
-          <button class="btn primary" type="submit">Enter the room → <span class="ar">ادخل</span></button>
-          <p class="hint">Offline mode · <span class="ar">بياناتك تنحفظ على جهازك</span></p>
+          <label>CODED email <span class="ar" lang="ar">إيميل كودد</span><input id="inEmail" type="email" autocomplete="email" placeholder="name@joincoded.com" required dir="ltr"></label>
+          <label>Your name <span class="ar" lang="ar">الاسم</span><input id="inName" type="text" autocomplete="name" maxlength="40" placeholder="Fatima Alenezi" required dir="auto"></label>
+          <button class="btn primary" type="submit">Enter the room → <span class="ar" lang="ar">دخول القاعة</span></button>
+          <p class="hint">Offline mode: everything stays on this phone<br><span class="ar" lang="ar">بدون اتصال: كل شي ينحفظ على هالجهاز</span></p>
         </form>
         <p class="err" id="loginErr" hidden></p>
       </div>
+      <canvas id="parade" class="pixel parade" width="240" height="40"></canvas>
+      <pre class="term mono" id="term"></pre>
     </section>
 
     <!-- ============ BUILD AVATAR ============ -->
     <section class="screen-s" id="sBuild" hidden>
       <div class="steps-bar"><i class="on"></i><i></i><i></i></div>
-      <h3 class="h">01 · Build your avatar <span class="ar">صمّم شخصيتك</span></h3>
+      <h3 class="h">01 · Build your avatar <span class="ar" lang="ar">تصميم الشخصية</span></h3>
 
       <div class="preview glass">
         <canvas id="pv" class="pixel" width="96" height="112"></canvas>
-        <div class="pv-name" id="pvName">—</div>
+        <div class="pv-name" id="pvName" dir="auto">—</div>
         <button class="spin" id="btnSpin" aria-label="Turn around">⟳</button>
       </div>
 
-      <label class="field">Display name <span class="ar">الاسم على الشاشة</span><input id="bName" maxlength="24" type="text"></label>
+      <label class="field">Name on the big screen <span class="ar" lang="ar">الاسم على الشاشة</span><input id="bName" maxlength="24" type="text" dir="auto" placeholder="First name is enough · الاسم الأول يكفي"></label>
 
-      <div class="group">
-        <div class="glabel">Track <span class="ar">المسار</span></div>
+      <div class="group req" id="gOutfit">
+        <div class="glabel">Outfit <span class="need">required</span><span class="ar" lang="ar">اللبس</span></div>
+        <div class="outfits" id="outfits"></div>
+      </div>
+
+      <div class="group req" id="gTrack">
+        <div class="glabel">Track <span class="need">required</span><span class="ar" lang="ar">المسار</span></div>
         <div class="seg" id="segTrack">
-          <button data-v="ds" class="trk ds"><span>📊</span>Data Science<small class="ar">علوم البيانات</small></button>
-          <button data-v="cyber" class="trk cy"><span>🛡️</span>Cybersecurity<small class="ar">الأمن السيبراني</small></button>
+          <button data-v="ds" class="trk ds"><span>📊</span>Data Science<small class="ar" lang="ar">علوم البيانات</small></button>
+          <button data-v="cyber" class="trk cy"><span>🛡️</span>Cybersecurity<small class="ar" lang="ar">الأمن السيبراني</small></button>
         </div>
       </div>
 
-      <div class="group">
-        <div class="glabel">Outfit <span class="ar">اللبس</span></div>
-        <div class="outfits" id="outfits"></div>
+      <div id="colors">
+        <div class="group"><div class="glabel" id="lblMain">Color</div><div class="swatches" id="swMain"></div></div>
+        <div class="group"><div class="glabel" id="lblHead">Head</div><div class="swatches" id="swHead"></div></div>
+        <div class="group"><div class="glabel" id="lblAccent">Accent</div><div class="swatches" id="swAccent"></div></div>
+        <div class="group"><div class="glabel">Skin tone <span class="ar" lang="ar">لون البشرة</span></div><div class="swatches" id="swSkin"></div></div>
       </div>
-      <div class="group"><div class="glabel" id="lblMain">Color</div><div class="swatches" id="swMain"></div></div>
-      <div class="group"><div class="glabel" id="lblHead">Head</div><div class="swatches" id="swHead"></div></div>
-      <div class="group"><div class="glabel" id="lblAccent">Accent</div><div class="swatches" id="swAccent"></div></div>
-      <div class="group"><div class="glabel">Skin tone <span class="ar">لون البشرة</span></div><div class="swatches" id="swSkin"></div></div>
 
-      <button class="btn primary big" id="btnToSeat">Next: pick a seat → <span class="ar">التالي</span></button>
+      <div class="sticky-cta"><button class="btn primary big" id="btnToSeat">Next: pick a seat → <span class="ar" lang="ar">التالي: اختيار المقعد</span></button></div>
     </section>
 
     <!-- ============ SEAT ============ -->
     <section class="screen-s" id="sSeat" hidden>
       <div class="steps-bar"><i class="on"></i><i class="on"></i><i></i></div>
-      <h3 class="h">02 · Pick your seat <span class="ar">اختر مقعدك</span></h3>
+      <h3 class="h">02 · Pick your seat <span class="ar" lang="ar">اختيار المقعد</span></h3>
       <div class="glass seatbox">
-        <div class="stage">▼ SCREEN · الشاشة ▼</div>
-        <div class="seats" id="seatGrid"></div>
-        <div class="legend"><span><i class="free"></i>Free</span><span><i class="taken"></i>Taken</span><span><i class="mine"></i>Yours</span></div>
+        <div class="stage" id="pStageTop">▼ SCREEN · <span class="ar" lang="ar">الشاشة</span> ▼</div>
+        <div class="seat-scroll"><div class="seats" id="seatGrid"></div></div>
+        <div class="stage" id="pStageBottom" hidden>▲ SCREEN · <span class="ar" lang="ar">الشاشة</span> ▲</div>
+        <div class="door-mark" id="pDoor" hidden>🚪 Door · <span class="ar" lang="ar">الباب</span></div>
+        <div class="legend"><span><i class="free"></i>Free · <span class="ar" lang="ar">متاح</span></span><span><i class="taken"></i>Taken · <span class="ar" lang="ar">محجوز</span></span><span><i class="mine"></i>Yours · <span class="ar" lang="ar">مقعدكم</span></span></div>
       </div>
-      <div class="seat-pick" id="seatPick">Tap a free seat · <span class="ar">اضغط على مقعد فاضي</span></div>
-      <button class="btn primary big" id="btnConfirm" disabled>Take this seat ✓ <span class="ar">ثبّت المقعد</span></button>
-      <button class="btn ghost" id="btnBack1">← Back to avatar</button>
+      <div class="seat-pick" id="seatPick">Tap a free seat · <span class="ar" lang="ar">اضغطوا على مقعد فاضي</span></div>
+      <button class="btn ghost" id="btnBack1">← Back to avatar · <span class="ar" lang="ar">رجوع للشخصية</span></button>
+      <div class="sticky-cta"><button class="btn primary big" id="btnConfirm" disabled>Take this seat ✓ <span class="ar" lang="ar">تثبيت المقعد</span></button></div>
     </section>
 
     <!-- ============ HOME ============ -->
     <section class="screen-s" id="sHome" hidden>
       <div class="pass" id="pass">
         <div class="pass-top">
-          <span>CODED · BOARDING PASS</span><span class="ar">بطاقة الصعود</span>
+          <span>CODED · BOARDING PASS</span><span class="ar" lang="ar">بطاقة الصعود</span>
         </div>
         <div class="pass-body">
           <canvas id="passAv" class="pixel" width="48" height="56"></canvas>
           <div class="pass-info">
-            <div class="pass-name" id="passName">—</div>
+            <div class="pass-name" id="passName" dir="auto">—</div>
             <div class="pass-track" id="passTrack">—</div>
             <div class="pass-grid">
               <div><small>SEAT · المقعد</small><b id="passSeat">—</b></div>
@@ -111,44 +116,72 @@
             </div>
           </div>
         </div>
-        <div class="pass-foot"><span id="passCode">CAPSTONE-2026</span><span class="barcode" aria-hidden="true"></span></div>
+        <div class="pass-foot"><span id="passCode" class="mono">CAPSTONE-2026</span><span class="barcode" aria-hidden="true"></span></div>
       </div>
-      <p class="saved">✓ Saved on this phone · <span class="ar">محفوظ على جهازك</span> <span id="liveDot" class="live-dot"></span></p>
+      <p class="saved">✓ Saved on this phone · <span class="ar" lang="ar">محفوظ على هالجهاز</span> <span id="liveDot" class="live-dot"></span><span id="liveTxt" class="live-txt"></span></p>
+      <button class="btn share" id="btnShare">📲 Share my card · <span class="ar" lang="ar">شاركوا بطاقتكم</span></button>
 
-      <div class="card glass">
-        <h4>💬 Say it on the big screen <span class="ar">قولها على الشاشة</span></h4>
+      <div class="card glass today" id="todayCard" hidden>
+        <div class="today-tag mono" id="tdTag"></div>
+        <h4><span id="tdEn"></span><span class="ar" lang="ar" id="tdAr"></span></h4>
+        <p class="today-q"><span id="tdQen"></span><span class="ar" lang="ar" id="tdQar"></span></p>
+        <button class="btn primary" id="tdGo">Today's prompt → <span class="ar" lang="ar">سؤال اليوم</span></button>
+      </div>
+
+      <div class="card glass" id="cardSay">
+        <h4>💬 Say it on the big screen <span class="ar" lang="ar">رسالة للشاشة</span></h4>
         <div class="chips" id="chips"></div>
-        <form class="say" id="sayForm"><input id="sayIn" maxlength="60" placeholder="Write a message… اكتب رسالة" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>
-        <button class="hype" id="btnHype">🔥 HYPE THE ROOM 🔥 <span class="ar">ولّعها!</span></button>
+        <form class="say" id="sayForm"><label class="sr" for="sayIn">Message · <span lang="ar">اكتبوا رسالة</span></label><input id="sayIn" maxlength="60" placeholder="Write a message…" autocomplete="off" dir="auto"><button class="btn primary" type="submit">Send <span class="ar" lang="ar">إرسال</span></button></form>
+        <p class="offline-note" id="offNote" hidden>The big screen is offline. Messages stay here for now.<br><span class="ar" lang="ar">الشاشة مو متصلة، الرسائل تبقى هني للحين</span></p>
+        <button class="hype" id="btnHype"><span class="hl">🔥 HYPE THE ROOM 🔥</span> <span class="ar" lang="ar">ولّعوها!</span></button>
+      </div>
+
+      <div class="card glass" id="cardWish">
+        <h4>💌 A message to the cohort <span class="ar" lang="ar">رسالة للدفعة</span></h4>
+        <p class="sub">It flies up as a lantern on the big screen. Up to 3. <span class="ar" lang="ar">تطير فانوس على الشاشة، لين ٣ رسائل</span></p>
+        <div class="chips small" id="wishStarters"></div>
+        <textarea id="wishIn" rows="2" maxlength="80" dir="auto" placeholder="Write something they'll remember… اكتبوا شي يتذكرونه"></textarea>
+        <div class="row-end"><span class="count" id="wishLeft">3 left</span><button class="btn primary" id="btnWish">Send to the wall 🏮 <span class="ar" lang="ar">أرسلوها للجدار</span></button></div>
+      </div>
+
+      <div class="card glass" id="cardKudos">
+        <h4>⭐ Kudos to a teammate <span class="ar" lang="ar">شكر لزميل</span></h4>
+        <input id="kdSearch" type="search" placeholder="Search a first name… دوّروا بالاسم" dir="auto" autocomplete="off">
+        <div class="people" id="kdPeople"></div>
+        <p class="empty" id="kdEmpty" hidden>No one else is here yet. Kudos opens when your cohort joins.<br><span class="ar" lang="ar">ما في أحد بالقاعة للحين</span></p>
+        <div class="chips reasons" id="kdReasons"></div>
+        <button class="btn primary" id="btnKudos" disabled>Send kudos ⭐ <span class="ar" lang="ar">أرسلوا الشكر</span></button>
       </div>
 
       <div class="card glass">
-        <h4>✅ Capstone checklist <span class="ar">قائمة المشروع</span></h4>
+        <h4>✅ Capstone checklist <span class="ar" lang="ar">قائمة المشروع</span></h4>
         <div class="progress"><div class="progress-fill" id="ckFill"></div><span id="ckPct">0%</span></div>
+        <p class="ck-msg" id="ckMsg"></p>
         <ul class="checklist" id="checklist"></ul>
       </div>
 
       <div class="card glass">
-        <h4>📝 Note to self <span class="ar">ملاحظة لنفسك</span></h4>
-        <textarea id="note" rows="3" maxlength="500" placeholder="What I'll fix before Demo Day… شنو باقي علي؟"></textarea>
+        <h4>📝 Note to self <span class="ar" lang="ar">ملاحظة لنفسي</span></h4>
+        <textarea id="note" rows="3" maxlength="500" dir="auto" placeholder="What I'll fix before Demo Day…"></textarea>
       </div>
 
       <div class="card glass quote">
-        <div class="ar" id="qAr">كفو! وصلت لأسبوع المشروع النهائي</div>
+        <div class="ar" lang="ar" id="qAr">كفو! وصلتوا لأسبوع المشروع النهائي</div>
         <div id="qEn">You made it to Capstone Week. You deserve it.</div>
       </div>
 
       <div class="row-btns">
-        <button class="btn ghost" id="btnEditAv">✎ Avatar</button>
-        <button class="btn ghost" id="btnEditSeat">💺 Seat</button>
-        <button class="btn ghost" id="btnOut">⎋ Sign out</button>
+        <button class="btn ghost" id="btnEditAv">✎ Avatar · <span class="ar" lang="ar">الشخصية</span></button>
+        <button class="btn ghost" id="btnEditSeat">💺 Seat · <span class="ar" lang="ar">المقعد</span></button>
       </div>
+      <button class="link-out" id="btnOut">Sign out · <span class="ar" lang="ar">خروج</span></button>
     </section>
   </main>
 
-  <div class="jtoast" id="jtoast" hidden></div>
+  <div class="jtoast" id="jtoast" dir="auto" hidden></div>
 
   <script src="js/config.js"></script>
+  <script src="js/layout.js"></script>
   <script src="js/pixel.js"></script>
   <script src="js/store.js"></script>
   <script src="js/messages.js"></script>

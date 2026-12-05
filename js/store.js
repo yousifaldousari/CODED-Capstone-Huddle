@@ -152,6 +152,7 @@
   // Shared helpers
   global.HuddleUtil = {
     seatIds() {
+      if (global.Layout) return global.Layout.get().ids.slice();
       const { rows, perRow } = CFG.seats; const out = [];
       for (let r = 0; r < rows; r++) for (let c = 1; c <= perRow; c++) out.push(String.fromCharCode(65 + r) + c);
       return out;
@@ -162,5 +163,18 @@
       return base + 'join.html' + (ROOM !== CFG.roomId ? '?room=' + encodeURIComponent(ROOM) : '');
     },
     firstName: (n) => String(n || '').trim().split(/\s+/)[0] || '',
+    isArabic: (t) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(t || '')),
+    // Today's Capstone Week theme (Asia/Kuwait). ?day=0..4 forces one for testing.
+    today() {
+      const days = (global.HUDDLE_MESSAGES || {}).days || []; if (!days.length) return null;
+      const q = params.get('day'); if (q !== null && days[+q]) return days[+q];
+      const now = new Date();
+      let iso = '', dow = 0;
+      try {
+        iso = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Kuwait' }).format(now);
+        dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Kuwait' }).format(now));
+      } catch (e) { dow = now.getDay(); }
+      return days.find((d) => d.date === iso) || days.find((d) => d.dow === dow) || days[0];
+    },
   };
 })(window);

@@ -1,29 +1,41 @@
-/* CODED Capstone Huddle — shared theme (CODED brand + terminal) */
+/* CODED Capstone Huddle — shared theme (CODED brand + terminal)
+   Brand: navy #14243F · midnight #00112F · DS purple #C466EF · Cyber blue #2D4BFD
+   Fonts: --sans for every sentence, --mono only for code, --pixel only for short numbers. */
 :root {
-  --navy: #14243F; --midnight: #00112F; --space: #080827; --blue: #004AA3;
-  --ds: #C466EF; --cyber: #2D9BFD; --red: #F72961; --aqua: #62FFE5; --cyan: #16D7D1;
-  --gold: #FAAC37; --green: #31CC66; --white: #fff; --dim: #8b97b8;
-  --glass: rgba(8, 14, 40, .72); --line: rgba(98, 255, 229, .25);
+  --navy: #14243F; --midnight: #00112F; --space: #00112F; --blue: #004AA3;
+  --ds: #C466EF; --ds-ink: #D9A3F5;
+  --cyber: #2D4BFD; --cyber-ink: #8FA0FF;            /* #2D4BFD for fills/borders, ink for text on dark */
+  --red: #F72961;                                     /* Red Team */
+  --ai1: #00B9B4; --ai2: #16D7D1; --cyan: #16D7D1; --aqua: #62FFE5;
+  --white: #fff; --dim: #A9B4D0;
+  --grad-cyber: linear-gradient(180deg, #14243F, #00112F);
+  --grad-tracks: linear-gradient(90deg, #C466EF, #2D4BFD);
+  --glass: rgba(20, 36, 63, .78); --line: rgba(98, 255, 229, .25);
+  /* Neufile Grotesk is CODED's brand font. Drop licensed woff2 files in assets/fonts/ (see README);
+     until then Plus Jakarta Sans (Google Fonts) stands in. */
+  --sans: 'Neufile Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --pixel: 'Press Start 2P', var(--mono);
-  --arabic: 'Tajawal', 'Reem Kufi', system-ui, sans-serif;
+  --arabic: 'Tajawal', 'Neufile Grotesk', system-ui, sans-serif;
   --kufi: 'Reem Kufi', 'Tajawal', sans-serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--space); color: var(--white); font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+body { background: var(--space); color: var(--white); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .ar { font-family: var(--arabic); direction: rtl; unicode-bidi: isolate; }
-.c-green { color: var(--aqua); } .c-blue { color: #7fb4ff; } .c-dim { color: var(--dim); } .c-ds { color: var(--ds); } .c-cy { color: var(--cyber); }
+.mono { font-family: var(--mono); }
+.c-green { color: var(--aqua); } .c-blue { color: #8FB8FF; } .c-dim { color: var(--dim); } .c-ds { color: var(--ds-ink); } .c-cy { color: var(--cyber-ink); }
 .glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
   box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
 .caret { animation: blink 1s steps(1) infinite; color: var(--aqua); margin-left: 2px; }
 @keyframes blink { 50% { opacity: 0; } }
-.btn { font: 600 14px var(--mono); color: var(--white); background: rgba(98,255,229,.08); border: 1px solid var(--line); padding: 12px 16px; border-radius: 10px; cursor: pointer; transition: .15s; }
+.btn { font: 700 15px var(--sans); color: var(--white); background: rgba(98,255,229,.08); border: 1px solid var(--line); padding: 12px 16px; min-height: 44px; border-radius: 10px; cursor: pointer; transition: .15s; }
 .btn:hover { background: rgba(98,255,229,.18); border-color: var(--aqua); }
 .btn:active { transform: translateY(1px); }
 .btn.danger { border-color: rgba(247,41,97,.5); background: rgba(247,41,97,.12); }
 .crt { position: fixed; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.08) 2px 3px);
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.04) 2px 3px);
   mix-blend-mode: multiply; }
 .crt::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.45) 100%); }
 canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
