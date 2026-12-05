@@ -110,7 +110,7 @@
     const tr = trackOf(p);
     $('toName').textContent = U.firstName(p.name);
     $('toWelcome').textContent = pick(M.welcomes);
-    $('toTrack').textContent = `${tr.icon} ${tr.en} · ${tr.ar}`; $('toTrack').className = 'to-track ' + (p.track === 'cyber' ? 'cy' : 'ds');
+    $('toTrack').textContent = `${tr.icon} ${tr.en}`; $('toTrack').className = 'to-track ' + (p.track === 'cyber' ? 'cy' : 'ds');
     $('toMore').textContent = takeover.extra ? `\u2066+${takeover.extra}\u2069 · وياهم` : ''; $('toMore').hidden = !takeover.extra;
     h.classList.add('arrival'); $('takeover').classList.remove('pop'); void $('takeover').offsetWidth; $('takeover').classList.add('pop');
     // shrink the greeting until it fits next to the avatar
@@ -351,7 +351,7 @@
       setTimeout(() => Town.say(ev.uid, pick(M.welcomes) + ' 👋', 5), 600);
     } else if (ev.type === 'seat') {
       sfx('seat');
-      queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi>`, l2: `<span class="ar">نوّرتوا القاعة</span> · ${tr.icon} ${tr.short || tr.en}` });
+      queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi>`, l2: `<span class="ar">نوّرتوا الـ Lab</span> · ${tr.icon} ${tr.short || tr.en}` });
       liveFeed.push(`💺 ${nm} · ${ev.text}`);
     } else if (ev.type === 'shout') {
       sfx('pop');
@@ -389,7 +389,7 @@
   // ---------------------------------------------------------------- SCENES
   function sceneLabel(st) {
     const el = $('sceneChip');
-    const name = st.scene === 'class' ? '🏫 The Lab · داخل القاعة' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
+    const name = st.scene === 'class' ? '🏫 The Lab' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
     el.querySelector('.nm').textContent = name;
     el.classList.toggle('locked', st.locked);
     document.body.classList.toggle('scene-class', st.scene === 'class');
@@ -438,7 +438,7 @@
     if (!nameBag[k] || !nameBag[k].length) nameBag[k] = src.slice().sort(() => Math.random() - .5);
     return nameBag[k].pop();
   }
-  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for all your hard work, team!', 'بالتوفيق للكل يوم العرض 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Kuwait gained new builders.'];
+  const DEMO_WISHES = ['ما راح أنسى ليالي الـ debugging معاكم ❤', 'Thank you for all your hard work, team!', 'بالتوفيق للكل بالـ Demo Day 🎓', 'شكراً لـ المدربين، ما قصّرتوا', 'From strangers to family. Kuwait gained new builders.'];
   function demoLook(f) {
     const style = f ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit']); const w = PX.WARDROBE[style];
     return PX.normalizeLook({ style, skin: Math.floor(Math.random() * 4), main: pick(w.main)[0], head: pick(w.head)[0], accent: pick(w.accent)[0] });

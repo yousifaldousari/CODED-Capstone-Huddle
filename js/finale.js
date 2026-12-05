@@ -122,7 +122,7 @@
     // track labels
     for (const gr of groups) {
       const tr = CFG.tracks[gr.track] || CFG.tracks.ds, gx = ox + gr.x * scale, gy = oy + (rowYs[0] - 24 - 7) * scale;
-      const t = `${tr.en} · ${tr.ar}`; dctx.font = `800 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
+      const t = `${tr.en}`; dctx.font = `800 ${rem * 1.3}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
       const w = dctx.measureText(t).width + rem * 2;
       H.roundRect(dctx, gx - w / 2, gy - rem * 1.1, w, rem * 2.2, rem * 1.1); dctx.fillStyle = tr.color; dctx.fill();
       dctx.fillStyle = '#fff'; dctx.fillText(t, gx, gy + rem * .05);

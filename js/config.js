@@ -5,12 +5,12 @@
 window.HUDDLE_CONFIG = {
   // Shown on the big screen and the phone
   eventTitle: 'Capstone Week',
-  eventTitleAr: 'أسبوع المشروع النهائي',
+  eventTitleAr: 'أسبوع الـ Capstone',
   campusName: 'CODED Campus',
   tracks: {
-    ds:    { en: 'Data Science',  short: 'Data Science', ar: 'علوم البيانات',   color: '#C466EF', ink: '#D9A3F5', icon: '📊' },
+    ds:    { en: 'Data Science',  short: 'Data Science', ar: 'مسار Data Science', color: '#C466EF', ink: '#D9A3F5', icon: '📊' },
     staff: { en: 'Instructor', ar: 'مدرّب', color: '#FAAC37', icon: '🎓' },
-    cyber: { en: 'Cybersecurity', short: 'Cyber', ar: 'الأمن السيبراني', color: '#2D4BFD', ink: '#8FA0FF', icon: '🛡️' },
+    cyber: { en: 'Cybersecurity', short: 'CyS', ar: 'مسار CyS', color: '#2D4BFD', ink: '#8FA0FF', icon: '🛡️' },
   },
 
   // Room id — change it for a fresh session (or open index.html?room=another-id)
@@ -71,14 +71,14 @@ window.HUDDLE_CONFIG = {
   // signing in, so their name, track and default outfit are filled in for them.
   // arFirst: Arabic first name (used when the OG greets them) · g: 'm' | 'f' (default outfit) · tag: name-tag text when first names clash · outfit: optional fixed outfit style (e.g. 'equate')
   roster: [
-    // Data Science · علوم البيانات
+    // Data Science · Data Science
     { name: 'Ahmad Al-Sawagh', arFirst: 'أحمد', tag: 'Ahmad S.', track: 'ds', g: 'm', outfit: 'equate' },
     { name: 'Ali Eidan', arFirst: 'علي', track: 'ds', g: 'm' },
     { name: 'Omar Alhamad', arFirst: 'عمر', track: 'ds', g: 'm' },
     { name: 'Othman Alenezi', arFirst: 'عثمان', track: 'ds', g: 'm' },
     { name: 'Rawan Alallatti', arFirst: 'روان', track: 'ds', g: 'f' },
     { name: 'Taibah Kandari', arFirst: 'طيبة', track: 'ds', g: 'f' },
-    // Cybersecurity · الأمن السيبراني
+    // Cybersecurity · CyS
     { name: 'Ahmad Almael', arFirst: 'أحمد', tag: 'Ahmad M.', track: 'cyber', g: 'm' },
     { name: 'Fahad AlAbdulrazzaq', arFirst: 'فهد', track: 'cyber', g: 'm' },
     { name: 'Heba Alenzi', arFirst: 'هبة', track: 'cyber', g: 'f' },
@@ -97,10 +97,10 @@ window.HUDDLE_CONFIG = {
   // look: style dishdasha | suit | abaya · skin 0 (light) … 3 (deep) · beard none|stubble|full · glasses true|false
   staff: [
     { id: 'staff-ammar', name: 'Dr. Ammar Alhaj Ali', tag: 'Dr. Ammar', of: 'ds',
-      role: { en: 'Lead Instructor · Data Science', ar: 'المدرب الرئيسي · علوم البيانات' },
+      role: { en: 'Lead Instructor · Data Science', ar: 'المدرب الرئيسي · Data Science' },
       look: { style: 'suit', skin: 1, main: '#2e3138', head: '#1b1512', accent: '#C466EF', beard: 'full', glasses: true } },
     { id: 'staff-ghareeb', name: 'Ghareeb Thiab', ar: 'غريب ذياب', tag: 'Ghareeb', of: 'cyber',
-      role: { en: 'CyS Instructor', ar: 'مدرب الأمن السيبراني' },
+      role: { en: 'CyS Instructor', ar: 'مدرب الـ CyS' },
       look: { style: 'dishdasha', skin: 2, main: '#f4f4ee', head: '#ffffff', accent: '#141414', beard: 'full' } },
     { id: 'staff-yousif', name: 'Yousif Aldousari', tag: 'Yousif · OG', of: null, roam: true,
       role: { en: 'Operations · The OG', ar: 'العمليات · الـ OG' },

@@ -131,10 +131,10 @@
     const box = $('whoList'); box.innerHTML = '';
     const guess = rosterMatch(user && user.name);
     const takenNames = new Set(Object.values(room.participants || {}).map((p) => p && p.name));
-    [['ds', 'Data Science', 'علوم البيانات'], ['cyber', 'Cybersecurity', 'الأمن السيبراني']].forEach(([t, en, ar]) => {
+    [['ds', 'Data Science', 'AI & DS'], ['cyber', 'CyS', 'Cybersecurity']].forEach(([t, en, ar]) => {
       const g = document.createElement('div'); g.className = 'who-group';
       const list = ROSTER.map((r, i) => [r, i]).filter(([r]) => r.track === t);
-      g.innerHTML = `<h5><b>${en}</b><span class="ar" lang="ar">${ar} · ${list.length}</span></h5>`;
+      g.innerHTML = `<h5><b>${en}</b><span>${ar} · ${list.length}</span></h5>`;
       const grid = document.createElement('div'); grid.className = 'who-grid';
       list.forEach(([r, i]) => {
         const b = document.createElement('button'); b.className = 'who-btn ' + t + (i === guess ? ' match' : '') + (takenNames.has(r.name) ? ' taken' : '');
@@ -368,32 +368,32 @@
   const CHECK = {
     ds: [
       ['problem', 'Problem, user & success metric defined', 'تحديد المشكلة والمستخدم ومقياس النجاح'],
-      ['data', 'Data cleaned & explored (EDA)', 'تنظيف البيانات واستكشافها (EDA)'],
-      ['baseline', 'Baseline model to beat', 'نموذج أساسي للمقارنة'],
-      ['model', 'Model trained & tested on unseen data', 'تدريب النموذج واختباره على بيانات جديدة'],
-      ['viz', 'Dashboard / visuals tell the story', 'لوحة بيانات ورسوم توضّح القصة'],
+      ['data', 'Data cleaned & explored (EDA)', 'Data cleaning و EDA'],
+      ['baseline', 'Baseline model to beat', 'Baseline model للمقارنة'],
+      ['model', 'Model trained & tested on unseen data', 'Training الـ model واختباره على unseen data'],
+      ['viz', 'Dashboard / visuals tell the story', 'Dashboard و visuals توضّح القصة'],
       ['insight', '3 insights in plain language', '٣ استنتاجات بلغة بسيطة'],
-      ['ethics', 'Data limits & bias noted', 'توضيح حدود البيانات والتحيّز'],
+      ['ethics', 'Data limits & bias noted', 'توضيح حدود الـ data والـ bias'],
     ],
     cyber: [
       ['problem', 'Scope & rules of engagement agreed', 'تحديد النطاق وقواعد العمل'],
       ['lab', 'Isolated lab environment ready', 'تجهيز بيئة مختبر معزولة'],
-      ['threat', 'Threat model & attack surface mapped', 'نمذجة التهديدات وتحديد سطح الهجوم'],
-      ['findings', 'Findings documented with severity', 'توثيق الثغرات مع درجة الخطورة'],
+      ['threat', 'Threat model & attack surface mapped', 'Threat model وتحديد الـ attack surface'],
+      ['findings', 'Findings documented with severity', 'توثيق الـ findings مع الـ severity'],
       ['evidence', 'Evidence: screenshots, logs, PoC', 'الأدلة: صور وسجلات وإثبات مفهوم'],
       ['mitigate', 'Mitigation & hardening plan', 'خطة المعالجة والتحصين'],
       ['exec', 'One-slide summary for non-technical people', 'ملخص بشريحة وحدة لغير المختصين'],
     ],
     common: [
-      ['repo', 'Code on GitHub, no secrets or keys', 'الكود على GitHub بدون كلمات سر أو مفاتيح'],
+      ['repo', 'Code on GitHub, no secrets or keys', 'الـ code على GitHub بدون secrets أو keys'],
       ['readme', 'README: how to run it + screenshots', 'README: طريقة التشغيل مع صور'],
-      ['slides', 'Slides: problem → solution → impact', 'العرض: المشكلة ← الحل ← الأثر'],
-      ['rehearse', 'Demo rehearsed 3× with a timer', 'بروفة العرض ٣ مرات مع التوقيت'],
-      ['backup', 'Plan B: recorded demo video', 'خطة بديلة: فيديو مسجّل للعرض'],
+      ['slides', 'Slides: problem → solution → impact', 'الـ Slides: Problem ← Solution ← Impact'],
+      ['rehearse', 'Demo rehearsed 3× with a timer', 'Rehearse الـ Demo ٣ مرات مع التوقيت'],
+      ['backup', 'Plan B: recorded demo video', 'Plan B: فيديو مسجّل للـ Demo'],
       ['linkedin', 'LinkedIn & portfolio updated', 'تحديث LinkedIn والبورتفوليو'],
       ['thanks', 'Thank-you to your instructors', 'كلمة شكر للمدربين'],
     ],
-    end: [['sleep', 'Good sleep before Demo Day 😴', 'نوم زين قبل يوم العرض 😴']],
+    end: [['sleep', 'Good sleep before Demo Day 😴', 'نوم زين قبل الـ Demo Day 😴']],
   };
   // wrap Latin words inside Arabic text in <bdi> so they keep their order
   const bidiAr = (t) => esc(t).replace(/([A-Za-z][A-Za-z0-9.+#/ -]*[A-Za-z0-9)]|[A-Za-z])/g, '<bdi>$1</bdi>');
@@ -412,7 +412,7 @@
     const p = me.profile, tr = CFG.tracks[p.track] || CFG.tracks.ds;
     $('pass').classList.toggle('cyber', p.track === 'cyber');
     $('passName').textContent = p.name;
-    $('passTrack').innerHTML = `${tr.icon} ${tr.en}<span class="ar" lang="ar">${tr.ar}</span>`;
+    $('passTrack').innerHTML = `${tr.icon} ${tr.en}`;
     $('passSeat').textContent = me.seat || '—';
     $('passWeek').textContent = CFG.currentWeek + '/' + CFG.totalWeeks;
     $('passCode').textContent = Store.ROOM.toUpperCase();
@@ -539,13 +539,13 @@
         me.checklist[k] = !me.checklist[k]; save(); renderChecklist(); if (me.checklist[k]) sfx('seat');
         if (navigator.vibrate) navigator.vibrate(12);
         const done = items.filter(([kk]) => me.checklist[kk]).length;
-        if (me.checklist[k] && done === items.length) { confetti(120); toast('Ready for Demo Day! 🏆 · كفو! جاهزين ليوم العرض 🏆', 3500); Store.sendEvent('shout', 'Capstone checklist 100% ✅ كفو').catch(() => {}); }
+        if (me.checklist[k] && done === items.length) { confetti(120); toast('Ready for Demo Day! 🏆 · كفو! جاهزين لـ Demo Day 🏆', 3500); Store.sendEvent('shout', 'Capstone checklist 100% ✅ كفو').catch(() => {}); }
       };
       ul.appendChild(li);
     });
     const pct = Math.round(items.filter(([k]) => me.checklist[k]).length / items.length * 100);
     $('ckFill').style.width = pct + '%'; $('ckPct').textContent = pct + '%';
-    $('ckMsg').innerHTML = pct === 100 ? 'Ready for Demo Day! 🏆 · <span class="ar" lang="ar">كفو! جاهزين ليوم العرض 🏆</span>'
+    $('ckMsg').innerHTML = pct === 100 ? 'Ready for Demo Day! 🏆 · <span class="ar" lang="ar">كفو! جاهزين لـ Demo Day 🏆</span>'
       : pct >= 80 ? 'Almost ready! · <span class="ar" lang="ar">قربتوا!</span>'
       : pct >= 50 ? 'Halfway there 💪 · <span class="ar" lang="ar">نص الطريق 💪</span>'
       : 'Start with one item. Small steps count. · <span class="ar" lang="ar">ابدوا بخطوة وحدة، كل خطوة تفرق</span>';
@@ -580,7 +580,7 @@
     x.fillStyle = '#fff'; let fs = 112; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
     while (x.measureText(name).width > W - 140 && fs > 60) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
     x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, 1400); x.direction = 'ltr';
-    const tt = `${tr.en} · ${tr.ar}`; x.font = '800 46px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif'; const tw = x.measureText(tt).width + 80;
+    const tt = `${tr.en}`; x.font = '800 46px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif'; const tw = x.measureText(tt).width + 80;
     x.fillStyle = tr.color; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - tw / 2, 1470, tw, 88, 44) : x.rect(W / 2 - tw / 2, 1470, tw, 88); x.fill();
     x.fillStyle = '#fff'; x.fillText(tt, W / 2, 1516);
     // seat + week

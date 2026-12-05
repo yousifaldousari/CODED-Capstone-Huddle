@@ -575,7 +575,7 @@
     if (who.some((c) => !c || c.state !== 'seated')) { scene = null; nextScene = rnd(10, 20); return; } // someone got up: let it go
     const secs = Math.min(4.8, 2.6 + String(ln[1]).length * .05);
     who.forEach((c) => say(c.id, ln[1], secs));
-    if (scene.i === 0 && sc.fx) { pops.push({ id: who[0].id, kind: sc.fx, label: sc.label || '', t0: T, until: T + 6 }); burst(...popAt(who[0]), 10, sc.fx === 'flag' ? '#F72961' : sc.fx === 'chart' ? '#C466EF' : '#31CC66'); }
+    if (scene.i === 0 && sc.fx) { pops.push({ id: who[0].id, kind: sc.fx, label: sc.label || '', t0: T, until: T + 6 }); burst(...popAt(who[0]), 10, sc.fx === 'chart' ? '#C466EF' : '#2D4BFD'); }
     if (global.SFX && active) global.SFX.play(scene.i === 0 ? (sc.fx === 'flag' ? 'coin' : sc.fx === 'chart' ? 'sparkle' : 'pop') : 'tick');
     scene.i++; scene.t = secs + .45;
   }
@@ -612,7 +612,7 @@
       b.globalAlpha = Math.min(1, (p.until - T) / .7, k);
       if (p.kind === 'flag') {
         rect(b, '#d8dce8', x - 3, y - 12, 1, 13); rect(b, '#9aa3bd', x - 4, y, 3, 1);
-        for (let r = 0; r < 5; r++) { const w = Math.round(Math.sin(age * 6 + r * .8)); rect(b, r % 2 ? '#d61f50' : '#F72961', x - 2, y - 12 + r, 7 + w, 1); }
+        for (let r = 0; r < 5; r++) { const w = Math.round(Math.sin(age * 6 + r * .8)); rect(b, r % 2 ? '#2D4BFD' : '#5b7bff', x - 2, y - 12 + r, 7 + w, 1); }
         rect(b, '#ffffff', x, y - 10, 1, 1);
       } else if (p.kind === 'chart') {
         const hs = [3, 5, 4, 9]; rect(b, '#0b1230', x - 6, y - 11, 13, 12);
@@ -620,7 +620,7 @@
         rect(b, '#ffffff', x - 6, y, 13, 1);
       } else if (p.kind === 'root') {
         rect(b, '#0b1230', x - 6, y - 9, 13, 10); rect(b, '#1b2a50', x - 6, y - 9, 13, 1);
-        rect(b, '#31CC66', x - 4, y - 6, 3, 1); rect(b, '#31CC66', x - 4, y - 4, 6, 1); if (Math.sin(T * 8) > 0) rect(b, '#31CC66', x - 4, y - 2, 2, 1);
+        rect(b, '#8FA0FF', x - 4, y - 6, 3, 1); rect(b, '#8FA0FF', x - 4, y - 4, 6, 1); if (Math.sin(T * 8) > 0) rect(b, '#8FA0FF', x - 4, y - 2, 2, 1);
       } else {
         rect(b, '#2D4BFD', x - 4, y - 10, 9, 6); rect(b, '#2D4BFD', x - 3, y - 4, 7, 2); rect(b, '#2D4BFD', x - 2, y - 2, 5, 1); rect(b, '#2D4BFD', x - 1, y - 1, 3, 1);
         rect(b, '#ffffff', x - 2, y - 7, 1, 1); rect(b, '#ffffff', x - 1, y - 6, 1, 1); rect(b, '#ffffff', x, y - 7, 1, 1); rect(b, '#ffffff', x + 1, y - 8, 1, 1); rect(b, '#ffffff', x + 2, y - 9, 1, 1);
@@ -635,7 +635,7 @@
       const lx = s.face === 'right' ? (s.c + 1) * TS + 9 : (s.c - 1) * TS + 6, y0 = TOP + s.r * TS + 4, cy = trOf(ch) === 'cyber';
       for (let k = 0; k < 7; k++) {
         const on = ((k * 3 + Math.floor(T * (cy ? 4 : 1.5) + ch.phase * 3)) % 5) !== 0;
-        b.fillStyle = cy ? (on ? '#31CC66' : '#0f3a22') : on ? (k % 2 ? '#C466EF' : '#e6b3ff') : '#3a1d4a';
+        b.fillStyle = cy ? (on ? (k % 2 ? '#2D4BFD' : '#8FA0FF') : '#101a4a') : on ? (k % 2 ? '#C466EF' : '#e6b3ff') : '#3a1d4a';
         b.fillRect(lx, y0 + k, 1, 1);
       }
     }
@@ -880,7 +880,7 @@
       // pulses only flow girl ↔ girl or man ↔ man, never between a man and a woman; trainees only
       const sat = [...chars.values()].filter((c) => c.state === 'seated' && c.seat && !c.seat.staff && c.track !== 'staff');
       const a = sat.length ? pick(sat) : null, same = a ? sat.filter((c) => c !== a && genderOf(c) === genderOf(a)) : [];
-      if (a && same.length && packets.filter((q) => !q.label).length < 2) { const z = pick(same); const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 2.8; }
+      if (a && same.length && packets.filter((q) => !q.label).length < 2) { const z = pick(same); const col = trOf(a) === 'cyber' ? pick([['#2D4BFD', '45,75,253'], ['#8FA0FF', '143,160,255']]) : pick([['#C466EF', '196,102,239'], ['#e6b3ff', '230,179,255']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 2.8; }
     }
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i]; p.t += dt;
