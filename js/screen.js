@@ -295,6 +295,8 @@
     const box = document.createElement('div'); box.className = 'tb'; box.innerHTML = `<div class="t1">${line1}</div><div class="t2">${line2 || ''}</div>`; t.appendChild(box);
     const wrap = $('toasts'); wrap.prepend(t);
     while (wrap.children.length > 2) wrap.lastChild.remove();
+    // never show a half-cut message: drop older ones that don't fully fit the column
+    while (wrap.children.length > 1 && wrap.lastChild.offsetTop + wrap.lastChild.offsetHeight > wrap.offsetTop + wrap.clientHeight + 1) wrap.lastChild.remove();
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 9000);
   }
 
@@ -503,6 +505,12 @@
   Store.on('room', (st) => { room = st; render(); });
   Store.on('event', onEvent);
   Store.init().then(() => { badge(); render(); Store.announceScreen(); }).catch((e) => { console.error(e); badge(); });
+  // 24/7: reload once a day (Kuwait time) so the screen stays fresh; data and wishes are kept
+  (function dailyReload() {
+    const at = (CFG.screen && CFG.screen.dailyReloadAt) || ''; if (!at) return;
+    const opened = Date.now(), f = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuwait' });
+    setInterval(() => { if (Date.now() - opened > 3600e3 && f.format(new Date()) === at && !document.body.classList.contains('finale')) location.reload(); }, 30e3);
+  })();
   if (params.has('demo')) setTimeout(toggleDemo, params.has('fast') ? 100 : 3000);
   if (params.has('finale')) setTimeout(toggleFinale, params.has('fast') ? 1500 : 4000);
   window.HuddleScreen = { toggleFinale, toggleDemo, get state() { return state; } };

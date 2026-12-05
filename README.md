@@ -22,6 +22,12 @@ A live pixel-art welcome screen for the **Capstone Week** classroom at the new C
 
 Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones still work and save everything on the phone, but they **can't reach the big screen**. To get the live connection and real Google sign-in, add Firebase.
 
+
+## The class screen: the Lab, 24/7
+
+`index.html` opens with a short street "lobby" intro (14 s), then shows **the Lab** (the real room from above) and stays there all day, with the QR code on the side for anyone who still needs to join. New trainees walk in through the Lab door to their seat. Everything each trainee does is saved on their own device.
+Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
+
 ## 2 · Make it live with Firebase (free, about 10 minutes, one time)
 
 1. Go to <https://console.firebase.google.com> → **Add project** (for example `coded-huddle`). Google Analytics is not needed.

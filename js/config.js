@@ -103,7 +103,10 @@ window.HUDDLE_CONFIG = {
   // rows A..?, seats per row, aisle after this many seats
   seats: { rows: 6, perRow: 8, aisleAfter: 4 },
 
-  // Big screen scenes: seconds on the street, then inside the classroom
+  // Big screen. mode 'lab': the Lab (inside the room) stays on screen 24/7 and the
+  // street lobby only plays as an intro when the screen opens. mode 'rotate': street ↔ Lab.
+  screen: { mode: 'lab', introSeconds: 14, dailyReloadAt: '04:00' },
+  // used by mode 'rotate' (and how long the street stays if you press S in 'lab' mode)
   sceneTimes: { street: 45, classroom: 30 },
 
   // Only these Google email domains can enter.

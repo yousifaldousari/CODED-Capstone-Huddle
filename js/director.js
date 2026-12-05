@@ -8,6 +8,8 @@
   'use strict';
   const CFG = global.HUDDLE_CONFIG;
   const times = Object.assign({ street: 45, classroom: 30 }, CFG.sceneTimes || {});
+  const SCR = Object.assign({ mode: 'lab', introSeconds: 14 }, CFG.screen || {});
+  const LAB = SCR.mode !== 'rotate'; // the Lab stays on screen; the street is only an intro
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return [c, x]; };
 
   let display, dctx, tmp, tctx, last = 0, T = 0;
@@ -124,7 +126,10 @@
       if (global.Town) global.Town.update(dt);
       if (global.Classroom) global.Classroom.update(dt);
       if (finale && global.Finale) global.Finale.update(dt);
-      if (!finale && !locked && !trans) { left -= dt; if (left <= 0) go(scene === 'street' ? 'class' : 'street'); }
+      if (!finale && !locked && !trans) {
+        if (LAB) { if (scene === 'street') { left -= dt; if (left <= 0) go('class'); } } // back to the Lab, and stay
+        else { left -= dt; if (left <= 0) go(scene === 'street' ? 'class' : 'street'); }
+      }
       if (trans) { trans.t += dt / .9; if (!trans.swapped && trans.t >= .5) { trans.swapped = true; setScene(trans.to); } }
       // draw
       if (finale && global.Finale) global.Finale.render();
@@ -147,18 +152,20 @@
       if (global.Classroom) global.Classroom.init(canvas);
       const p = new URLSearchParams(location.search).get('scene');
       if (p === 'class' || p === 'classroom') { setScene('class'); locked = true; }
-      else setScene('street');
+      else { setScene('street'); if (LAB) { left = SCR.introSeconds; if (!(SCR.introSeconds > 0)) setScene('class'); } }
       requestAnimationFrame(frame);
     },
     get scene() { return finale ? 'finale' : scene; },
     get locked() { return locked; },
     get left() { return left; },
+    get labMode() { return LAB; },
     get state() { return { scene: api.scene, locked, left, total: times[scene === 'class' ? 'classroom' : 'street'] }; },
     onChange(f) { listeners.push(f); },
     toggle() { manualUntil = T + 20; go(scene === 'street' ? 'class' : 'street'); },
     lock(v) { locked = v === undefined ? !locked : !!v; emit(); },
     /** A join: show the street so the walk-in is seen, and stay there at least `hold` seconds */
-    showStreet(hold) { if (finale || T < manualUntil) return; if (scene !== 'street' || (trans && trans.to !== 'street')) { if (!locked) go('street'); } if (scene === 'street' || (trans && trans.to === 'street')) left = Math.max(left, hold || 15); },
+    // in Lab mode people walk in through the Lab door instead of switching to the street
+    showStreet(hold) { if (LAB || finale || T < manualUntil) return; if (scene !== 'street' || (trans && trans.to !== 'street')) { if (!locked) go('street'); } if (scene === 'street' || (trans && trans.to === 'street')) left = Math.max(left, hold || 15); },
     wish,
     clearWishes(match) { for (let i = lanterns.length - 1; i >= 0; i--) if (!match || match(lanterns[i].w)) lanterns.splice(i, 1); for (let i = queue.length - 1; i >= 0; i--) if (!match || match(queue[i])) queue.splice(i, 1); },
     get lanternsBusy() { return lanterns.length + queue.length; },
