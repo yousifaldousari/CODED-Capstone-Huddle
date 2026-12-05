@@ -22,7 +22,7 @@ window.HUDDLE_MESSAGES = {
     { tag: '// mindset', ar: 'لا تيأسون… الكود بيشتغل', en: "Don't give up. It will compile.", code: 'try { again(); } finally { succeed(); }' },
     { tag: '// cohort.merge()', ar: 'دخلنا غُرب… وطلعنا عائلة', en: 'We walked in as strangers. We leave as family.', code: 'cohort = pd.concat(everyone)  # nobody dropped' },
     { tag: '// access: granted', ar: 'الأبواب مفتوحة لكم', en: 'Access granted: your next chapter starts now.', code: 'chmod +x future.sh && ./future.sh' },
-    { tag: '// demo_day', ar: 'يوم العرض… وروا الكويت شنو سويتوا', en: 'Demo Day: show Kuwait what you built.', code: 'demo.run({ confidence: 100 })' },
+    { tag: '// demo_day: Thu 10 Dec', ar: 'يوم العرض الخميس ١٠ ديسمبر… وروا الكويت شنو سويتوا', en: 'Demo Day is Thursday 10 December. Show Kuwait what you built.', code: 'demo.run({ confidence: 100 })' },
     { tag: '// release', ar: 'هالأسابيع ما تنتسى', en: 'These ten weeks were CODED to last.', code: 'git tag -a v1.0 -m "graduated 🎓"' },
     { tag: '// good_luck', ar: 'الله يوفقكم ويسهّل عليكم', en: 'Good luck. Go build Kuwait’s future.', code: 'nmap -p- --open your_future  # every port open' },
     { tag: '// welcome', ar: 'هلا والله بالدفعة', en: 'Welcome to the new campus.', code: 'cd ~/coded/new-campus && ./capstone.sh' },
@@ -32,10 +32,12 @@ window.HUDDLE_MESSAGES = {
     'عساكم عالقوة · More power to you', 'ما قصّرتوا · You gave it everything', 'باقي شوي · Almost there', 'الكويت تستاهل · Kuwait deserves it', 'الثروة الياية على الكود · The next wealth is code',
     'Data Science × Cybersecurity', 'git push origin dreams', 'model.accuracy → 💯', 'firewall: ON · fear: OFF',
     '١٠ أسابيع من الإنجاز · 10 weeks of progress', 'ركّزوا وخلّصوا · Focus & finish', 'طلّعوه · Ship it 🚀',
-    'دفعة وحدة · One cohort', 'الله يوفقكم · Best of luck',
+    'دفعة وحدة · One cohort', 'الله يوفقكم · Best of luck', 'يوم العرض: الخميس ١٠ ديسمبر · Demo Day: Thursday 10 December 🎤', 'Officially Data Scientists · رسمياً علماء بيانات 📊', 'وين السايبر؟ · Cyber, where you at? 🛡️',
   ],
-  // quick chips on the phone — they pop up as speech bubbles on the big screen (keep ≤ 16 chars)
-  shouts: ['كفو! 🔥', 'يلا نخلّص 💪', 'تستاهلون ❤', 'ما قصّرتوا 🙌', 'شدّوا حيلكم', 'عساكم عالقوة', 'Ship it 🚀', 'It compiles! ✅', 'Model trained 📈', 'Firewall up 🛡️', 'Bug fixed 🐛✔', 'أحد يبي قهوة؟ ☕'],
+  // quick chips — they pop up as speech bubbles on the big screen (keep them short)
+  shouts: ['كفو! 🔥', 'يلا شباب خلصنا 🎓', 'وين السايبر؟ 🛡️', 'Officially Data Scientists 📊', 'Demo Day · Thu 10 Dec 🎤', 'تستاهلون ❤', 'ما قصّرتوا 🙌', 'شدّوا حيلكم', 'عساكم عالقوة', 'Ship it 🚀', 'It compiles! ✅', 'Model trained 📈', 'Firewall up 🛡️', 'Bug fixed 🐛✔', 'أحد يبي قهوة؟ ☕'],
+  // Cybersecurity trainees see these instead (the banter goes both ways)
+  shoutsCyber: { 'وين السايبر؟ 🛡️': 'وين الداتا؟ 📊', 'Officially Data Scientists 📊': 'Officially Ethical Hackers 🛡️' },
   // used as "<welcome> يا <name>!" and as a speech bubble — Arabic only, must read well before a name
   welcomes: ['هلا والله', 'يا هلا', 'حيّ الله', 'هلا وغلا', 'منوّرين', 'أهلاً وسهلاً'],
 
@@ -91,6 +93,6 @@ window.HUDDLE_MESSAGES = {
     any: ['شلون أموركم؟', 'إن شاء الله ما ناقصكم شي؟', 'قاصركم شي؟', 'شلون الأمور؟ عساها طيبة', 'يعطيكم العافية'],
     m: ['هلا بالحبيب، أمورك طيبة؟', 'ها {name}، أمورك طيبة؟', 'هلا {name}، شلونك؟ عساك طيب', 'ها {name}، ناقصك شي؟', 'ها {name}، شلون المشروع؟'],
     f: ['ها {name}، أمورج طيبة؟', 'هلا {name}، شلونج؟ عساج طيبة', 'ها {name}، ناقصج شي؟', 'ها {name}، شلون المشروع؟'],
-    replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونخلص!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'ما قصّرتوا 🙏', 'إي والله قهوة ☕'],
+    replies: ['الحمدلله تمام 👍', 'كل شي طيب!', 'ماشية الأمور 💪', 'باقي شوي ونسلّم!', 'تمام التمام ✅', 'يعطيك العافية 🙏', 'ما قصّرتوا 🙏', 'إي والله قهوة ☕'],
   },
 };

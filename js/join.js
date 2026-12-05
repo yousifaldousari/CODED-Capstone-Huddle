@@ -379,7 +379,7 @@
     }
     // chips
     const ch = $('chips'); ch.innerHTML = '';
-    M.shouts.forEach((s) => { const b = document.createElement('button'); b.className = 'chip'; b.dir = 'auto'; b.textContent = s; b.onclick = () => shout(s); ch.appendChild(b); });
+    M.shouts.map((s) => (me.profile && me.profile.track === 'cyber' && M.shoutsCyber && M.shoutsCyber[s]) || s).forEach((s) => { const b = document.createElement('button'); b.className = 'chip'; b.dir = 'auto'; b.textContent = s; b.onclick = () => shout(s); ch.appendChild(b); });
     renderWish(); renderKudos(); renderChecklist();
     $('note').value = me.note || '';
     hypeState();
