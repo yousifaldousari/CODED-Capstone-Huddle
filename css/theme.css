@@ -12,6 +12,15 @@
   --grad-cyber: linear-gradient(180deg, #14243F, #00112F);
   --grad-tracks: linear-gradient(90deg, #C466EF, #2D4BFD);
   --glass: rgba(20, 36, 63, .78); --line: rgba(98, 255, 229, .25);
+  /* CODED glass (same recipe as the KIB AI Mastery and Agentic Marketing sites) */
+  --ease: cubic-bezier(.2, .7, .2, 1); --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-spring: cubic-bezier(.2, 1.4, .4, 1);
+  --gl: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.13), transparent 55%), linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.035) 55%, rgba(255,255,255,.06));
+  --gl-base: rgba(8, 20, 50, .66);
+  --gl-edge: rgba(216, 236, 255, .2); --gl-edge-hi: rgba(216, 236, 255, .38);
+  --gl-sh: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(255,255,255,.04), 0 30px 80px -40px rgba(0,0,0,.95), 0 12px 30px -18px rgba(0,0,0,.7);
+  --ink: #fff; --ink-2: #cbd6ef; --ink-3: rgba(203,214,239,.72);
+  --ice: #d8ecff; --rim: #8fb8ff;
+  --glow-ds: 0 0 2.2rem rgba(196,102,239,.45); --glow-cy: 0 0 2.2rem rgba(45,75,253,.55);
   /* Neufile Grotesk is CODED's brand font. Drop licensed woff2 files in assets/fonts/ (see README);
      until then Plus Jakarta Sans (Google Fonts) stands in. */
   --sans: 'CODED Type', 'Neufile Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -27,8 +36,13 @@ body { background: var(--space); color: var(--white); font-family: var(--sans); 
 .ar { font-family: var(--arabic); direction: rtl; unicode-bidi: isolate; }
 .mono { font-family: var(--mono); }
 .c-green { color: var(--aqua); } .c-blue { color: #8FB8FF; } .c-dim { color: var(--dim); } .c-ds { color: var(--ds-ink); } .c-cy { color: var(--cyber-ink); }
-.glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+.glass { background: var(--gl), var(--gl-base); border: 1px solid var(--gl-edge); backdrop-filter: blur(12px) saturate(1.35); -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  box-shadow: var(--gl-sh), 0 0 0 1px rgba(0,0,0,.28); }
+/* brand marks (js/brand.js): inline SVG that takes the size of its box */
+.brand-svg { display: block; width: auto; height: 100%; overflow: visible; }
+[data-brand], [data-emblem] { display: inline-block; line-height: 0; }
+.tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .caret { animation: blink 1s steps(1) infinite; color: var(--aqua); margin-left: 2px; }
 @keyframes blink { 50% { opacity: 0; } }
 .btn { font: 700 15px var(--sans); color: var(--white); background: rgba(98,255,229,.08); border: 1px solid var(--line); padding: 12px 16px; min-height: 44px; border-radius: 10px; cursor: pointer; transition: .15s; }

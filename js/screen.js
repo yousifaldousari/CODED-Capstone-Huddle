@@ -8,6 +8,9 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const trackOf = (p) => CFG.tracks[p && p.track] || CFG.tracks.ds;
+  // the course mark (DS bars / Cyber shield) instead of the written track name
+  const tmark = (p) => { const t = p && p.track === 'cyber' ? 'cyber' : p && p.track === 'staff' ? 'staff' : 'ds'; const tr = trackOf(p);
+    return window.Brand ? `<span class="tmark ${t}" title="${esc(tr.en || '')}">${Brand.svg(Brand.trackMark(t), { title: tr.en })}</span>` : `${tr.icon} ${tr.short || tr.en}`; };
   let room = { participants: {}, seats: {} };
   const demo = { on: false, people: {}, timer: null, shoutTimer: null };
   const seatEls = {}, seatOwner = {};
@@ -35,7 +38,7 @@
     const pre = $('bootLog'); let i = 0;
     const tick = () => {
       if (i < lines.length) { pre.textContent += lines[i++] + '\n'; setTimeout(tick, 240); }
-      else setTimeout(() => { $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 1000); Town.firework(); }, 600);
+      else setTimeout(() => { $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 1000); Town.firework(); if (window.Wow && Wow.reveal && !params.has('fast')) setTimeout(() => Wow.reveal({ hold: 2.4 }), 500); }, 600);
     };
     tick();
   }
@@ -47,16 +50,29 @@
     const tf = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuwait' });
     let df; try { df = new Intl.DateTimeFormat('ar-KW-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuwait' }); } catch (e) { df = null; }
     const demoAt = CFG.demoDay ? new Date(CFG.demoDay).getTime() : 0;
+    const gradAt = new Date(CFG.graduationAt || '2026-12-10T18:00:00+03:00').getTime(); // graduation: Thu 10 Dec, 6 PM, Explorer
     const finaleAt = CFG.finaleAt ? new Date(CFG.finaleAt).getTime() : 0;
     if (demoAt) $('countdown').hidden = false;
+    const p2 = (n) => String(n).padStart(2, '0');
+    let cdSig = '';
     const upd = () => {
       const now = new Date();
       $('clock').textContent = tf.format(now);
       if (df) $('dateAr').textContent = df.format(now);
       if (demoAt) {
-        let s = Math.floor((demoAt - now.getTime()) / 1000);
-        if (s <= 0) $('cdVal').textContent = 'TODAY!';
-        else { const d = Math.floor(s / 86400); s %= 86400; const p = (n) => String(n).padStart(2, '0'); $('cdVal').textContent = `${d}d ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}`; }
+        // Demo Day first, then Graduation (same evening), then a calm "Graduates" label
+        const target = now.getTime() < demoAt ? demoAt : now.getTime() < gradAt ? gradAt : 0;
+        const label = target === demoAt ? 'DEMO DAY' : target === gradAt ? 'GRADUATION' : 'CLASS OF 2026';
+        if ($('cdLbl').textContent !== label) $('cdLbl').textContent = label;
+        let html;
+        if (!target) html = '<b>🎓</b>';
+        else {
+          let s = Math.max(0, Math.floor((target - now.getTime()) / 1000));
+          const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+          html = (d ? `<b>${d}</b><small>d</small>` : '') + `<b>${p2(h)}</b><small>h</small><b>${p2(m)}</b><small>m</small>` + (d ? '' : `<b>${p2(sec)}</b><small>s</small>`);
+          if (window.Wow && Wow.finalSeconds) Wow.finalSeconds(target, label);
+        }
+        if (html !== cdSig) { cdSig = html; $('cdVal').innerHTML = html; }
       }
       if (finaleAt && now.getTime() >= finaleAt && !finale.autoDone) { finale.autoDone = true; if (!finale.on) toggleFinale(); }
     };
@@ -101,8 +117,9 @@
 
   // Big "welcome" takeover of the hero when someone joins (4 s)
   const takeover = { on: false, t: null, extra: 0 };
-  function showTakeover(p) {
+  function showTakeover(p, uid) {
     if (finale.on) return;
+    if (window.Wow && Wow.arrival) { Wow.arrival(p, uid); return; }
     const h = document.querySelector('.hero');
     takeover.extra = takeover.on ? takeover.extra + 1 : 0; takeover.on = true;
     const cv = $('toAv'), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv.width, cv.height);
@@ -149,7 +166,9 @@
     const s = Math.round(n * .2) * cell, o = (cv.width - s) / 2;
     x.fillStyle = '#fff'; x.fillRect(o - cell * .6, o - cell * .6, s + cell * 1.2, s + cell * 1.2);
     x.fillStyle = '#14243F'; x.beginPath(); x.roundRect ? x.roundRect(o, o, s, s, cell * 1.2) : x.rect(o, o, s, s); x.fill();
-    x.fillStyle = '#62FFE5'; x.font = `800 ${s * .42}px "JetBrains Mono", monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('</>', cv.width / 2, cv.height / 2 + 2);
+    // the real CODED mark in the middle (redrawn once the vector image has loaded)
+    const mark = () => { x.fillStyle = '#14243F'; x.fillRect(o + 2, o + 2, s - 4, s - 4); window.Brand && Brand.draw(x, 'mark', '#ffffff', cv.width / 2, cv.height / 2, s * .34); };
+    if (window.Brand) Brand.ready.then(mark);
   }
 
   // ---------------------------------------------------------------- SEAT PANEL (from the classroom map)
@@ -249,6 +268,7 @@
     const list = Object.values(P).filter((p) => p && p.name && !p.staff);
     setStat('stTotal', list.length); setStat('stDs', list.filter((p) => p.track !== 'cyber').length); setStat('stCy', list.filter((p) => p.track === 'cyber').length);
     setState(list.length);
+    if (window.Wow && Wow.count) Wow.count(list);
 
     // street
     for (const [uid, p] of Object.entries(P)) {
@@ -294,7 +314,7 @@
       const all = [it].concat(more), names = all.map((x) => U.firstName(x.p.name));
       if (all.length === 1) {
         const tr = trackOf(it.p);
-        showToast(it.p, `<bdi>${esc(names[0])}</bdi> joined`, `<span class="ar">${esc(pick(M.welcomes))} <bdi>${esc(names[0])}</bdi> 👋</span> · ${tr.icon} ${tr.short || tr.en}`);
+        showToast(it.p, `<bdi>${esc(names[0])}</bdi> joined ${tmark(it.p)}`, `<span class="ar">${esc(pick(M.welcomes))} <bdi>${esc(names[0])}</bdi> 👋</span>`);
       } else {
         const shown = names.slice(0, 2).map((n) => `<bdi>${esc(n)}</bdi>`).join(', ');
         showToast(it.p, `${shown}${all.length > 2 ? ' +' + (all.length - 2) : ''} joined`, `<span class="ar">${esc(pick(M.welcomes))}، نوّرتوا 👋</span>`);
@@ -342,16 +362,18 @@
     if (ev.type === 'join') {
       sfx('coin');
       const late = ev.late || isLate(ev.ts);
-      if (late) { const lt = lateText(p); Classroom.late(ev.uid, lt); queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> joined`, l2: `<span class="ar">${esc(lt)}</span> · ${tr.icon} ${tr.short || tr.en}` }); }
+      if (late) { const lt = lateText(p); Classroom.late(ev.uid, lt); queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> joined ${tmark(p)}`, l2: `<span class="ar">${esc(lt)}</span>` }); }
       else queueToast({ kind: 'join', p });
       liveFeed.push(`🎉 هلا بـ ${nm} · joined`);
       Director.showStreet(16);
-      showTakeover(p);
+      showTakeover(p, ev.uid);
+      if (window.Wow && Wow.pulse) Wow.pulse(p.track === 'cyber' ? 'cyber' : 'ds');
       Town.firework(); setTimeout(() => Town.firework(), 500);
       setTimeout(() => Town.say(ev.uid, pick(M.welcomes) + ' 👋', 5), 600);
     } else if (ev.type === 'seat') {
       sfx('seat');
-      queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi>`, l2: `<span class="ar">نوّرتوا الـ Lab</span> · ${tr.icon} ${tr.short || tr.en}` });
+      queueToast({ p, l1: `<bdi>${esc(nm)}</bdi> → seat <bdi class="mono">${esc(ev.text)}</bdi> ${tmark(p)}`, l2: `<span class="ar">نوّرتوا الـ Lab</span>` });
+      if (window.Wow && Wow.seatTaken) Wow.seatTaken(ev.uid, ev.text, p);
       liveFeed.push(`💺 ${nm} · ${ev.text}`);
     } else if (ev.type === 'shout') {
       sfx('pop');
@@ -389,7 +411,7 @@
   // ---------------------------------------------------------------- SCENES
   function sceneLabel(st) {
     const el = $('sceneChip');
-    const name = st.scene === 'class' ? '🏫 The Lab' : st.scene === 'finale' ? '🎓 Finale · التخرّج' : '🌙 Street · الشارع';
+    const name = st.scene === 'class' ? 'The Lab' : st.scene === 'finale' ? 'Finale · التخرّج' : 'Street · الشارع';
     el.querySelector('.nm').textContent = name;
     el.classList.toggle('locked', st.locked);
     document.body.classList.toggle('scene-class', st.scene === 'class');
@@ -418,7 +440,7 @@
     // credits: the Wall of Wishes
     if (wishes.length) {
       const c = $('creditsList'); c.innerHTML = '';
-      wishes.slice(-80).forEach((w) => { const d = document.createElement('div'); d.className = 'cw'; d.innerHTML = `💌 <p dir="auto">${esc(w.text)}</p><b dir="auto">— ${esc(w.name)}</b>`; c.appendChild(d); });
+      wishes.slice(-80).forEach((w) => { const d = document.createElement('div'); d.className = 'cw'; d.innerHTML = `<p dir="auto">${esc(w.text)}</p><b dir="auto">${esc(w.name)}</b>`; c.appendChild(d); });
       c.style.animationDuration = Math.max(30, wishes.slice(-80).length * 9) + 's';
       $('credits').hidden = false;
     }
@@ -535,6 +557,13 @@
   addEventListener('resize', () => requestAnimationFrame(() => { insets(); fitHero(); }));
   setTimeout(insets, 50);
   try { drawQR(); } catch (e) { console.error(e); }
+  if (window.Wow && Wow.init) Wow.init({
+    people: () => peopleWithSeats(),                      // everyone in the Lab today, with seats (and staff)
+    seatOf: (uid) => { const S = seats(); for (const k in S) if (S[k] === uid) return k; return null; },
+    get finale() { return finale.on; },
+    get demo() { return demo.on; },
+    rosterSize: (CFG.roster || []).length,
+  });
   Store.on('room', (st) => { room = st; render(); });
   Store.on('event', onEvent);
   Store.init().then(() => { badge(); render(); Store.announceScreen(); }).catch((e) => { console.error(e); badge(); });
@@ -561,5 +590,5 @@
   })();
   if (params.has('demo')) setTimeout(toggleDemo, params.has('fast') ? 100 : 3000);
   if (params.has('finale')) setTimeout(toggleFinale, params.has('fast') ? 1500 : 4000);
-  window.HuddleScreen = { toggleFinale, toggleDemo, get state() { return state; } };
+  window.HuddleScreen = { toggleFinale, toggleDemo, get state() { return state; }, get finale() { return finale.on; } };
 })();

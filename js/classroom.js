@@ -15,6 +15,10 @@
   function circle(x, cx, cy, r) { for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy)); x.fillRect(cx - w, cy + yy, w * 2 + 1, 1); } }
   // tiny seeded random so the static art is the same on every load
   let seed = 7; const R = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  // time of day for the windows (js/town.js → HuddleSky); falls back to night
+  const nightSky = () => (global.HuddleSky ? global.HuddleSky.SKIES.night : { top: [16, 24, 58], bot: [86, 54, 88], stars: 1, sil: '#161b3c', out: '#0a1020' });
+  const sky = () => (global.HuddleSky ? global.HuddleSky.sky : nightSky());
+  let skyNow = global.HuddleSky ? global.HuddleSky.phase : 'night', skyCheck = 0;
 
   let L, BW, BH, display, dctx, buf, b, floorL, lightL, bgL, screenBox = null;
   const rowL = [];
@@ -84,11 +88,12 @@
     const span = (CFG.classroom && CFG.classroom.curve) || Math.max(...qs.map((q) => q[0] - c0), ...qs.map((q) => q[1] - r0)) + 1; // tiles the curve eats into the room
     const gx = c0 * TS - 9, gy = TOP + r0 * TS - 6;          // outer edge of the side glass / bottom of the back windows
     const R = span * TS + 6, cx = gx + R + 6, cy = gy + R + 6;  // glass band from radius R (room side) to R + 6 (outside)
+    const SKc = sky();
     for (let yy = gy - 2; yy <= cy; yy++) for (let xx = gx - 2; xx <= cx; xx++) {
       const d = Math.hypot(xx - cx, yy - cy);
       if (d <= R - .5) continue;                                       // room floor stays
       let col;
-      if (d > R + 6.5) col = (xx * 7 + yy * 13) % 53 === 0 ? 'rgba(255,255,255,.6)' : '#0a1020'; // night outside
+      if (d > R + 6.5) col = (xx * 7 + yy * 13) % 53 === 0 && SKc.stars > .4 ? 'rgba(255,255,255,.6)' : SKc.out; // outside: follows Kuwait time
       else if (d < R + 1.5) col = '#33467a';                            // sill on the room side
       else if (d < R + 2.5) col = 'rgba(98,255,229,.55)';               // glass glint
       else if (d > R + 4.5 && d < R + 5.5) col = 'rgba(255,255,255,.35)';
@@ -125,8 +130,9 @@
       if (u.r1 > u.r0 && u.c1 === u.c0) { // a glass wall seen from above (side wall): frame, glass, mullions, night outside
         const side = L.walkable(u.c0 + 1, u.r0 + 1) || L.at(u.c0 + 1, u.r0 + 1) !== '#' ? 'left' : 'right';
         const x0 = u.c0 * TS, y0 = TOP + u.r0 * TS, w = TS, h = (u.r1 - u.r0 + 1) * TS;
-        rect(x, '#0a1020', x0, y0, w, h);                                  // outside: night
-        for (let k = 0; k < h / 5; k++) rect(x, 'rgba(255,255,255,.55)', x0 + 1 + Math.floor(R() * 5), y0 + Math.floor(R() * h), 1, 1);
+        const SK = sky();
+        rect(x, SK.out, x0, y0, w, h);                                     // outside: follows Kuwait time
+        for (let k = 0; k < h / 5; k++) { const sx = x0 + 1 + Math.floor(R() * 5), sy = y0 + Math.floor(R() * h); if (R() < SK.stars) rect(x, 'rgba(255,255,255,.55)', sx, sy, 1, 1); }
         const gx = side === 'left' ? x0 + 7 : x0 + 3;                        // glass pane, 6 px thick
         rect(x, '#2b4a78', gx, y0, 6, h);
         rect(x, 'rgba(98,255,229,.28)', gx + 1, y0, 1, h);
@@ -138,10 +144,11 @@
       }
       const f = runBox(u, 1);
       rect(x, '#0a1020', f.x - 1, f.y - 1, f.w + 2, f.h + 2);
-      for (let yy = 0; yy < f.h; yy++) { const t = yy / f.h; x.fillStyle = `rgb(${Math.round(16 + 70 * t)},${Math.round(24 + 30 * t)},${Math.round(58 + 30 * t)})`; x.fillRect(f.x, f.y + yy, f.w, 1); }
-      for (let k = 0; k < f.w / 4; k++) rect(x, 'rgba(255,255,255,.8)', f.x + Math.floor(R() * f.w), f.y + Math.floor(R() * f.h * .6), 1, 1);
+      const SK = sky(), night = SK === nightSky();
+      for (let yy = 0; yy < f.h; yy++) { const t = yy / f.h; x.fillStyle = night ? `rgb(${Math.round(16 + 70 * t)},${Math.round(24 + 30 * t)},${Math.round(58 + 30 * t)})` : `rgb(${SK.top.map((v, k) => Math.round(v + (SK.bot[k] - v) * Math.round(t * 5) / 5))})`; x.fillRect(f.x, f.y + yy, f.w, 1); }
+      for (let k = 0; k < f.w / 4; k++) { const sx = f.x + Math.floor(R() * f.w), sy = f.y + Math.floor(R() * f.h * .6); if (R() < SK.stars) rect(x, 'rgba(255,255,255,.8)', sx, sy, 1, 1); }
       // a little skyline, and Kuwait Towers in the widest window
-      for (let k = 0; k < f.w; k += 3) { const h = 2 + Math.floor(R() * 4); rect(x, '#161b3c', f.x + k, f.y + f.h - h, 3, h); }
+      for (let k = 0; k < f.w; k += 3) { const h = 2 + Math.floor(R() * 4); rect(x, SK.sil, f.x + k, f.y + f.h - h, 3, h); }
       if (f.w >= 30) {
         const cx = f.x + Math.floor(f.w * .6), base = f.y + f.h;
         rect(x, '#b8bccc', cx, base - 13, 1, 13); x.fillStyle = '#1c5f86'; circle(x, cx, base - 9, 2); circle(x, cx, base - 12, 1);
@@ -847,7 +854,7 @@
     // left: brand block
     const pad = Hh * .16, bfs = Hh * .2;
     x.textBaseline = 'middle'; x.textAlign = 'left'; x.direction = 'ltr';
-    x.font = `800 ${bfs}px "JetBrains Mono", monospace`; x.fillStyle = '#62FFE5'; x.fillText('</> CODED', X + pad, Y + Hh * .34);
+    if (!(global.Brand && global.Brand.draw(x, 'wordmark', '#ffffff', X + pad, Y + Hh * .34, bfs * 1.25, 'left'))) { x.font = `800 ${bfs}px "JetBrains Mono", monospace`; x.fillStyle = '#62FFE5'; x.fillText('CODED', X + pad, Y + Hh * .34); }
     x.font = `700 ${bfs * .85}px "CODED Type", "Plus Jakarta Sans", sans-serif`; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText((CFG.eventTitle || 'Capstone Week').toUpperCase(), X + pad, Y + Hh * .62);
     const brandW = Math.max(x.measureText((CFG.eventTitle || '').toUpperCase()).width, bfs * 5.6) + pad * 2;
     x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(X + brandW, Y + pad, Math.max(1, Hh * .02), Hh - pad * 2);
@@ -872,7 +879,7 @@
   }
 
   function update(dt) {
-    T += dt;
+    T += dt; checkSky(dt);
     // ambient "current": small data pulses flowing between desks now and then (pure decoration)
     flowT -= dt;
     if (active && flowT <= 0) {
@@ -926,8 +933,23 @@
     resize();
   }
 
+  function checkSky(dt) {
+    skyCheck -= dt; if (skyCheck > 0 || !global.HuddleSky || !L) return; skyCheck = 30;
+    const ph = global.HuddleSky.phase; if (ph === skyNow) return; skyNow = ph; buildStatic();
+  }
+  /** Screen position (CSS px) of a seat or a person, for overlays (js/wow.js) */
+  function seatScreen(id) {
+    const s = L && L.byId && L.byId[id]; if (!s || !display) return null;
+    return { x: (ox + (s.c * TS + TS / 2) * scale) / dpr, y: (oy + (TOP + s.r * TS + TS / 2) * scale) / dpr, tile: TS * scale / dpr };
+  }
+  function charScreen(uid) {
+    const ch = chars.get(uid); if (!ch || !display) return null;
+    return { x: (ox + ch.x * scale) / dpr, y: (oy + (ch.y - 12) * scale) / dpr, tile: TS * scale / dpr };
+  }
+  function roomBox() { return display ? { x: ox / dpr, y: oy / dpr, w: BW * scale / dpr, h: BH * scale / dpr } : null; }
+
   global.Classroom = {
-    init, update, render, sync, say, kudos, setScreenText, packet, link,
+    init, update, render, sync, say, kudos, setScreenText, packet, link, seatScreen, charScreen, roomBox,
     get flowing() { return packets.length; },
     get flowPairs() { return packets.filter((p) => !p.label).map((p) => [p.a, p.z]); },
     chars,

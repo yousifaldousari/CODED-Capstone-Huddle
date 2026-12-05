@@ -120,10 +120,11 @@ window.HUDDLE_CONFIG = {
   // used by mode 'rotate' (and how long the street stays if you press S in 'lab' mode)
   sceneTimes: { street: 45, classroom: 30 },
 
-  // Only these Google email domains can enter.
-  allowedDomains: ['joincoded.com'],
+  // Only these Google email domains can enter: staff (joincoded.com) and trainees (coded.edu.kw).
+  // If you change it, change the same domains in database.rules.json.
+  allowedDomains: ['joincoded.com', 'coded.edu.kw'],
   // These emails can reset the room from the big screen (press A on the screen)
-  adminEmails: ['yousif.d@joincoded.com'],
+  adminEmails: ['yousif.d@joincoded.com', 'ahmadmaher@joincoded.com'],
 
   // Public link of the site. Leave '' to use the address the screen was opened from.
   // Example: 'https://yousifaldousari.github.io/CODED-Capstone-Huddle/'
