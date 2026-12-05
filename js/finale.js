@@ -117,7 +117,7 @@
     Object.values(byRow).forEach((r) => { r.sort((a, z) => a.tx - z.tx); r.forEach((p, i) => { let m = sp * 2; [r[i - 1], r[i + 1]].forEach((q) => { if (q) m = Math.min(m, Math.max(sp - 4, 2 * (sp - 4) - q.nw)); }); p.maxW = m; }); });
     for (const p of people) {
       if (Math.abs(p.x - p.tx) > 1) continue;
-      H.tag(dctx, ox + p.x * scale, oy + (p.y + 2.4) * scale, nfs, lab(p), (CFG.tracks[p.track] || CFG.tracks.ds).color, p.track === 'staff' ? 24 * scale - 6 : p.maxW || sp - 4);
+      H.tag(dctx, ox + p.x * scale, oy + (p.y + 2.4) * scale, nfs, lab(p), (CFG.tracks[p.track] || CFG.tracks.ds).color, p.track === 'staff' ? 29 * scale - 6 : p.maxW || sp - 4);
     }
     // track labels
     for (const gr of groups) {

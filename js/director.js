@@ -13,6 +13,7 @@
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return [c, x]; };
 
   let display, dctx, tmp, tctx, last = 0, T = 0;
+  let streetUntil = 0; // Lab mode: wall-clock time when the street intro / peek ends
   let scene = 'street', locked = false, left = times.street, trans = null, finale = false, manualUntil = 0;
   const listeners = [];
   const emit = () => listeners.forEach((f) => { try { f(api.state); } catch (e) { console.error(e); } });
@@ -127,7 +128,7 @@
       if (global.Classroom) global.Classroom.update(dt);
       if (finale && global.Finale) global.Finale.update(dt);
       if (!finale && !locked && !trans) {
-        if (LAB) { if (scene === 'street') { left -= dt; if (left <= 0) go('class'); } } // back to the Lab, and stay
+        if (LAB) { if (scene === 'street' && performance.now() >= streetUntil) go('class'); } // back to the Lab (real clock), and stay
         else { left -= dt; if (left <= 0) go(scene === 'street' ? 'class' : 'street'); }
       }
       if (trans) { trans.t += dt / .9; if (!trans.swapped && trans.t >= .5) { trans.swapped = true; setScene(trans.to); } }
@@ -152,7 +153,7 @@
       if (global.Classroom) global.Classroom.init(canvas);
       const p = new URLSearchParams(location.search).get('scene');
       if (p === 'class' || p === 'classroom') { setScene('class'); locked = true; }
-      else { setScene('street'); if (LAB) { left = SCR.introSeconds; if (!(SCR.introSeconds > 0)) setScene('class'); } }
+      else { setScene('street'); if (LAB) { streetUntil = performance.now() + (SCR.introSeconds || 0) * 1000; if (!(SCR.introSeconds > 0)) setScene('class'); } }
       requestAnimationFrame(frame);
     },
     get scene() { return finale ? 'finale' : scene; },
@@ -161,7 +162,7 @@
     get labMode() { return LAB; },
     get state() { return { scene: api.scene, locked, left, total: times[scene === 'class' ? 'classroom' : 'street'] }; },
     onChange(f) { listeners.push(f); },
-    toggle() { manualUntil = T + 20; go(scene === 'street' ? 'class' : 'street'); },
+    toggle() { manualUntil = T + 20; if (scene !== 'street') streetUntil = performance.now() + times.street * 1000; go(scene === 'street' ? 'class' : 'street'); },
     lock(v) { locked = v === undefined ? !locked : !!v; emit(); },
     /** A join: show the street so the walk-in is seen, and stay there at least `hold` seconds */
     // in Lab mode people walk in through the Lab door instead of switching to the street

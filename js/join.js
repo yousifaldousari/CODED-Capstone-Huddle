@@ -110,7 +110,7 @@
 
   // ------------------------------------------------------------ WHO ARE YOU (roster)
   const ROSTER = Array.isArray(CFG.roster) ? CFG.roster : [];
-  const norm = (t) => String(t || '').toLowerCase().replace(/^al[-\s]?/g, '').replace(/[^a-z\u0600-\u06ff]/g, '');
+  const norm = (t) => { t = String(t || '').toLowerCase().replace(/[^a-z\u0600-\u06ff]/g, ''); return t.length >= 5 && /^al/.test(t) ? t.slice(2) : t; }; // Alhamad → hamad, but Ali stays Ali
   function rosterMatch(name) {
     const toks = String(name || '').toLowerCase().split(/[\s.-]+/).map(norm).filter((t) => t.length > 1);
     if (!toks.length) return -1;
