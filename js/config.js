@@ -115,7 +115,7 @@ window.HUDDLE_CONFIG = {
   // Only these Google email domains can enter.
   allowedDomains: ['joincoded.com'],
   // These emails can reset the room from the big screen (press A on the screen)
-  adminEmails: [],
+  adminEmails: ['yousif.d@joincoded.com'],
 
   // Public link of the site. Leave '' to use the address the screen was opened from.
   // Example: 'https://yousifaldousari.github.io/CODED-Capstone-Huddle/'

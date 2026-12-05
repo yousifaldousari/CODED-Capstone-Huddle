@@ -3,7 +3,7 @@
     "rooms": {
       "$room": {
         ".read": true,
-        ".write": "auth != null && auth.token.email_verified == true && auth.token.email == 'ADMIN_EMAIL@joincoded.com'",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email == 'yousif.d@joincoded.com'",
         "participants": {
           "$uid": {
             ".write": "auth != null && auth.uid == $uid && auth.token.email.matches(/.*@joincoded[.]com$/)",

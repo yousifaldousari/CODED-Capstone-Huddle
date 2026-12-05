@@ -41,7 +41,7 @@ Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street �
 2. **Build → Authentication → Get started → Sign-in method → Google → Enable**.
    Then **Settings → Authorized domains → Add domain** → `yousifaldousari.github.io`.
 3. **Build → Realtime Database → Create database** (pick a region close to Kuwait, start in **locked mode**).
-   Open the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json), change `ADMIN_EMAIL@joincoded.com` to your email, and click **Publish**.
+   Open the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json), (the admin is already set to `yousif.d@joincoded.com`), and click **Publish**.
 4. **Project settings (⚙) → Your apps → Web (`</>`)** → register the app and copy the `firebaseConfig` values.
 5. Paste them into [`js/config.js`](js/config.js) under `firebase:` (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `appId`), then commit.
    The badge on the screen changes to green **LIVE**.
