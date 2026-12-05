@@ -458,14 +458,15 @@
     const rs = $('kdReasons'); rs.innerHTML = ''; rs.hidden = !list.length;
     (M.kudos || []).forEach((r) => { const b = document.createElement('button'); b.className = 'chip' + (kdWhy === r.key ? ' on' : ''); b.dir = 'auto'; b.textContent = r.ar; b.title = r.en; b.onclick = () => { kdWhy = r.key; renderKudos(); }; rs.appendChild(b); });
     $('btnKudos').hidden = !list.length;
-    $('btnKudos').disabled = !(kdTo && kdWhy && room.participants[kdTo]);
+    $('btnKudos').disabled = !(kdTo && kdWhy && kudosTarget(kdTo));
   }
   $('kdSearch').oninput = renderKudos;
+  const kudosTarget = (id) => room.participants[id] || (CFG.staff || []).find((s) => s.id === id) || null;
   $('btnKudos').onclick = async () => {
     if (!kdTo || !kdWhy) return;
     if (Date.now() - lastKudos < 8000) { toast('Easy 😄 wait a few seconds · شوي شوي 😄 ثواني وترجعون'); return; }
     lastKudos = Date.now();
-    const to = room.participants[kdTo];
+    const to = kudosTarget(kdTo);
     try {
       await Store.sendEvent('kudos', kdTo + '|' + kdWhy);
       (me.kudosOut = me.kudosOut || []).push({ to: kdTo, why: kdWhy, at: Date.now() }); save();

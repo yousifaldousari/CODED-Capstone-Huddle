@@ -412,7 +412,8 @@
   let rosterBag = [];
   function demoPerson(n) {
     const R = Array.isArray(CFG.roster) ? CFG.roster : [];
-    if (n === 0) rosterBag = R.slice().sort(() => Math.random() - .5);
+    const skip = (params.get('exclude') || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (n === 0) rosterBag = R.filter((r) => !skip.includes(r.name)).sort(() => Math.random() - .5);
     const r = rosterBag.pop();
     if (r) {
       const style = r.outfit || (r.g === 'f' ? 'abaya' : pick(['dishdasha', 'dishdasha', 'suit'])), w = PX.WARDROBE[style] || PX.WARDROBE.dishdasha;
