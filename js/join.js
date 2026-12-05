@@ -503,7 +503,7 @@
   let noteT; $('note').oninput = () => { clearTimeout(noteT); noteT = setTimeout(() => { me.note = $('note').value; save(); }, 300); };
   $('btnEditAv').onclick = () => show('sBuild');
   $('btnEditSeat').onclick = () => { sel = null; show('sSeat'); };
-  $('btnOut').onclick = async () => { if (confirm('Sign out? Your avatar, checklist and notes stay saved on this phone.\nتبون تطلعون؟ الشخصية والقائمة والملاحظات تبقى محفوظة على هالجهاز.')) await Store.signOut(); };
+  $('btnOut').onclick = async () => { if (confirm('Sign out? Your avatar, checklist and notes stay saved on this device.\nتبون تطلعون؟ الشخصية والقائمة والملاحظات تبقى محفوظة على هالجهاز.')) await Store.signOut(); };
   let qi = 0; setInterval(() => { if ($('sHome').hidden) return; const m = M.hero[qi++ % M.hero.length]; $('qAr').textContent = m.ar; $('qEn').textContent = m.en; }, 6000);
 
   // ------------------------------------------------------------ STORY CARD (1080×1920 PNG)
