@@ -401,6 +401,11 @@
   }
   // ---- requests between people: a pixel data packet flies desk → desk (POST /invite, 200 OK …)
   const packets = [], links = [];
+  const genderOf = (ch) => {
+    const r = (CFG.roster || []).find((x) => x.name === ch.name || x.ar === ch.name);
+    if (r && r.g) return r.g;
+    return ch.look && ch.look.style === 'abaya' ? 'f' : 'm';
+  };
   let flowT = 3;
   function packet(fromId, toId, label, color, onArrive) {
     if (!chars.get(fromId) || !chars.get(toId)) { if (onArrive) setTimeout(onArrive, 300); return; }
@@ -696,8 +701,10 @@
     flowT -= dt;
     if (active && flowT <= 0) {
       flowT = rnd(1.1, 2.4);
-      const sat = [...chars.values()].filter((c) => c.state === 'seated' && c.seat);
-      if (sat.length > 1 && packets.length < 3) { const a = pick(sat); let z = pick(sat); if (z === a) z = sat[(sat.indexOf(a) + 1) % sat.length]; const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 1.9; }
+      // pulses only flow girl ↔ girl or man ↔ man, never between a man and a woman; trainees only
+      const sat = [...chars.values()].filter((c) => c.state === 'seated' && c.seat && !c.seat.staff && c.track !== 'staff');
+      const a = sat.length ? pick(sat) : null, same = a ? sat.filter((c) => c !== a && genderOf(c) === genderOf(a)) : [];
+      if (a && same.length && packets.length < 3) { const z = pick(same); const col = pick([['#62FFE5', '98,255,229'], ['#C466EF', '196,102,239'], ['#5b7bff', '91,123,255'], ['#16D7D1', '22,215,209']]); packet(a.id, z.id, '', col[0]); packets[packets.length - 1].rgb = col[1]; packets[packets.length - 1].dur = 1.9; }
     }
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i]; p.t += dt;
@@ -737,6 +744,7 @@
   global.Classroom = {
     init, update, render, sync, say, kudos, setScreenText, packet, link,
     get flowing() { return packets.length; },
+    get flowPairs() { return packets.filter((p) => !p.label).map((p) => [p.a, p.z]); },
     chars,
     get active() { return active; },
     set active(v) { if (v && !active) pendingT = .6; active = !!v; },
