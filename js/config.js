@@ -145,10 +145,10 @@ window.HUDDLE_CONFIG = {
   // Firebase console → Project settings → Your apps. Leave apiKey '' for
   // offline "local mode" (everything saved on each device only).
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    databaseURL: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyDhrqG66ylEQreIm0ayCm2CFpaKgpEfTiY',
+    authDomain: 'coded-capstone-huddle.firebaseapp.com',
+    databaseURL: 'https://coded-capstone-huddle-default-rtdb.europe-west1.firebasedatabase.app',
+    projectId: 'coded-capstone-huddle',
+    appId: '1:602912006510:web:cea56351cd82d2ad96a17f',
   },
 };
