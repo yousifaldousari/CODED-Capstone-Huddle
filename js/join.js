@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   const CFG = window.HUDDLE_CONFIG, M = window.HUDDLE_MESSAGES, U = window.HuddleUtil, LAY = window.Layout.get();
+  const YEAR = CFG.classYear || new Date(CFG.demoDay || Date.now()).getFullYear();
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -49,7 +50,8 @@
   function loginScreen() {
     $('roomTag').textContent = '#' + Store.ROOM;
     $('domHint').textContent = (CFG.allowedDomains || []).map((d) => '@' + d).join(' · ') || 'any email';
-    $('inEmail').placeholder = 'name@' + ((CFG.allowedDomains || [])[0] || 'joincoded.com');
+    { const ds = CFG.allowedDomains || []; $('inEmail').placeholder = 'name@' + (ds.includes('coded.edu.kw') ? 'coded.edu.kw' : ds[0] || 'joincoded.com'); } // most people here are trainees
+    document.querySelectorAll('.yr').forEach((e) => { e.textContent = YEAR; });
     const line = '$ ssh you@coded-campus  ✓ week ' + CFG.currentWeek + '/' + CFG.totalWeeks;
     let j = 0; const el = $('term');
     (function type() { if (j <= line.length) { el.textContent = line.slice(0, j++); setTimeout(type, 22); } })();
@@ -615,7 +617,7 @@
     x.fillStyle = 'rgba(216,236,255,.8)'; x.font = '700 30px "CODED Type", "Plus Jakarta Sans", sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '10px';
     x.fillText('CAPSTONE WEEK', W / 2 + 5, 262); if ('letterSpacing' in x) x.letterSpacing = '0px';
     x.fillStyle = '#fff'; x.font = '700 84px "CODED Type", "Reem Kufi", "Tajawal", sans-serif'; x.direction = 'rtl'; x.fillText(CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦', W / 2, 372); x.direction = 'ltr';
-    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 50px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText((CFG.classOf ? CFG.classOf.en : 'Class of 2026').replace(/^CODED\s+/i, window.Brand ? '' : 'CODED '), W / 2, 462);
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 50px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText((CFG.classOf ? CFG.classOf.en : 'Class of ' + YEAR).replace(/^CODED\s+/i, window.Brand ? '' : 'CODED '), W / 2, 462);
     // the glass card
     const CX = 90, CY = 540, CW = 900, CH = 1060;
     glassPanel(x, CX, CY, CW, CH, 56, tc);
@@ -639,7 +641,7 @@
     x.fillStyle = '#fff'; let fs = 104; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`;
     while (x.measureText(name).width > CW - 120 && fs > 56) { fs -= 6; x.font = `800 ${fs}px "CODED Type", "Plus Jakarta Sans", "Tajawal", sans-serif`; }
     x.direction = U.isArabic(name) ? 'rtl' : 'ltr'; x.fillText(name, W / 2, CY + 760); x.direction = 'ltr';
-    x.fillStyle = tInk; x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('Capstone Week · Kuwait 2026', W / 2, CY + 872);
+    x.fillStyle = tInk; x.font = '700 34px "CODED Type", "Plus Jakarta Sans", sans-serif'; x.fillText('Capstone Week · Kuwait ' + YEAR, W / 2, CY + 872);
     // seat, week, demo day
     const cw = 250, gap = 24, y0 = CY + CH - 118;
     chip(x, W / 2 - cw - gap, y0, 'SEAT', me.seat || '--', cw);

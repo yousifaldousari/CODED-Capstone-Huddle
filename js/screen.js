@@ -7,6 +7,8 @@
   const $ = (id) => document.getElementById(id);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const photoName = `coded-class-of-${CFG.classYear || new Date(CFG.demoDay || Date.now()).getFullYear()}.png`;
+  if (document.getElementById('photoName')) document.getElementById('photoName').textContent = photoName;
   const trackOf = (p) => CFG.tracks[p && p.track] || CFG.tracks.ds;
   // the course mark (DS bars / Cyber shield) instead of the written track name
   const tmark = (p) => { const t = p && p.track === 'cyber' ? 'cyber' : p && p.track === 'staff' ? 'staff' : 'ds'; const tr = trackOf(p);
@@ -62,7 +64,7 @@
       if (demoAt) {
         // Demo Day first, then Graduation (same evening), then a calm "Graduates" label
         const target = now.getTime() < demoAt ? demoAt : now.getTime() < gradAt ? gradAt : 0;
-        const label = target === demoAt ? 'DEMO DAY' : target === gradAt ? 'GRADUATION' : 'CLASS OF 2026';
+        const label = target === demoAt ? 'DEMO DAY' : target === gradAt ? 'GRADUATION' : 'CLASS OF ' + (CFG.classYear || new Date(gradAt).getFullYear());
         if ($('cdLbl').textContent !== label) $('cdLbl').textContent = label;
         let html;
         if (!target) html = '<b>🎓</b>';
@@ -433,7 +435,7 @@
   }
   function onPhoto(blob) {
     try {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'coded-class-of-2026.png';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = photoName;
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     } catch (e) { console.warn(e); }
     $('photoChip').hidden = false;

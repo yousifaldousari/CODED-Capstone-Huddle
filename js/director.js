@@ -132,10 +132,13 @@
         else { left -= dt; if (left <= 0) go(scene === 'street' ? 'class' : 'street'); }
       }
       if (trans) { trans.t += dt / .9; if (!trans.swapped && trans.t >= .5) { trans.swapped = true; setScene(trans.to); } }
-      // draw
-      if (finale && global.Finale) global.Finale.render();
-      else { const S = SCENES[scene](); if (S) S.render(); }
-      if (!finale) { if (scene === 'street') launch(); drawLanterns(dt); }
+      // draw (skipped while a full-screen wow moment covers the canvas: nobody sees those frames)
+      const covered = global.Wow && global.Wow.covered && !trans;
+      if (!covered) {
+        if (finale && global.Finale) global.Finale.render();
+        else { const S = SCENES[scene](); if (S) S.render(); }
+        if (!finale) { if (scene === 'street') launch(); drawLanterns(dt); }
+      }
       if (trans) {
         const t = trans.t, k = t < .5 ? t / .5 : (1 - t) / .5; // 0 → 1 → 0
         pixelate(1 + Math.round(k * k * 40), k * .55);

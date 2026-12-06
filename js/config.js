@@ -134,6 +134,8 @@ window.HUDDLE_CONFIG = {
   // Short link shown under the QR code for people who can't scan (e.g. 'coded.link/huddle'). '' hides it.
   shortUrl: '',
   // Banner for the graduation finale (key G on the big screen)
+  // The class year: used in labels, the story card and the photo file name. Change classOf with it.
+  classYear: 2026,
   classOf: { en: 'CODED Graduates 2026', ar: 'خريجين كودد ٢٠٢٦' },
   // Optional: start the finale by itself at this time (ISO, Kuwait time), e.g. '2026-12-10T13:00:00+03:00'. '' = off.
   finaleAt: '',

@@ -27,6 +27,8 @@
   let ctx = { people: () => ({}), seatOf: () => null, finale: false, demo: false, rosterSize: 0 };
   let host = null, inLab = 0;
   const busy = { reveal: false, arrival: false, sky: false, final: false, full: false };
+  // true while a full-screen moment hides the canvas: the director can skip drawing frames nobody sees
+  const cover = { reveal: false, final: false };
   const quiet = () => ctx.finale || busy.final;
   const box = () => (global.Classroom && global.Classroom.roomBox && Director.scene === 'class' && global.Classroom.roomBox()) || null;
   const Director = global.Director || { scene: 'class' };
@@ -125,8 +127,9 @@
     });
     host.appendChild(el);
     requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(() => { if (busy.reveal) cover.reveal = true; }, 700);
     setTimeout(() => { sfx('sparkle'); el.querySelectorAll('.emblem').forEach((e) => e.classList.add('play')); }, 1500);
-    return wait(2100 + holdMs).then(() => { el.classList.add('out'); return wait(700); }).then(() => { el.remove(); busy.reveal = false; if (!busy.final) document.body.classList.remove('wow-cover'); });
+    return wait(2100 + holdMs).then(() => { cover.reveal = false; el.classList.add('out'); return wait(700); }).then(() => { el.remove(); busy.reveal = false; if (!busy.final) document.body.classList.remove('wow-cover'); });
   }
 
   // ------------------------------------------------------------ 3 · LIVING EMBLEMS
@@ -235,14 +238,14 @@
     finalDone.add(target); busy.final = true; document.body.classList.add('wow-cover');
     const isGrad = /GRAD/.test(label);
     const el = html(`<div class="fc"><div class="fc-lbl">${isGrad ? 'Graduation · التخرّج' : 'Demo Day'}</div><div class="fc-num tnum">10</div><div class="fc-go"><b>It's time!</b><span class="ar" lang="ar">جا الوقت!</span></div></div>`);
-    host.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
+    host.appendChild(el); requestAnimationFrame(() => el.classList.add('in')); setTimeout(() => { if (busy.final) cover.final = true; }, 700);
     const num = el.querySelector('.fc-num');
     const tick = () => {
       const s = Math.ceil((target - Date.now()) / 1000);
       if (s > 0) { if (num.textContent !== String(s)) { num.textContent = s; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick'); sfx('tick'); } setTimeout(tick, 100); return; }
       el.classList.add('go'); sfx('fanfare');
       for (let i = 0; i < 6; i++) setTimeout(() => global.Town && global.Town.firework(), i * 260);
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); busy.final = false; if (!busy.reveal) document.body.classList.remove('wow-cover'); }, 800); }, 4200);
+      setTimeout(() => { cover.final = false; el.classList.add('out'); setTimeout(() => { el.remove(); busy.final = false; if (!busy.reveal) document.body.classList.remove('wow-cover'); }, 800); }, 4200);
     };
     tick();
   }
@@ -296,5 +299,6 @@
     init(c) { ctx = c || ctx; host = document.getElementById('wow'); idleEmblems(); schedule(); },
     arrival, reveal, pulse, constellation, finalSeconds, count, seatTaken, fullHouse,
     get busy() { return Object.assign({}, busy); },
+    get covered() { return cover.reveal || cover.final; },
   };
 })(window);
