@@ -73,6 +73,8 @@ Add `?lite` to the screen address to turn off the periodic reveal, the constella
 
 > These Firebase web keys are not secret. Google expects them in the browser. Access is controlled by the database rules, which only let `@joincoded.com` and `@coded.edu.kw` accounts write, and only to their own seat and profile.
 
+> **After each change:** bump the `?v=` tag on the script and style links in `index.html` and `join.html` (for example `?v=20261207`). Browsers keep the old files for up to 10 minutes otherwise, and a phone could still run the old version.
+
 ## 3 · Settings (`js/config.js`)
 
 | Setting | What it does |
