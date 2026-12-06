@@ -130,7 +130,7 @@ window.HUDDLE_CONFIG = {
 
   // Public link of the site. Leave '' to use the address the screen was opened from.
   // Example: 'https://yousifaldousari.github.io/CODED-Capstone-Huddle/'
-  publicUrl: '',
+  publicUrl: 'https://cys-ds-capstone.vercel.app/', // the QR always leads here, wherever the screen is opened
   // Short link shown under the QR code for people who can't scan (e.g. 'coded.link/huddle'). '' hides it.
   shortUrl: '',
   // Banner for the graduation finale (key G on the big screen)
