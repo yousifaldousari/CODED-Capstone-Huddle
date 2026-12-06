@@ -302,7 +302,8 @@
     const qr = document.querySelector('.qr-panel'), tb = document.querySelector('.topbar'), tk = document.querySelector('.ticker');
     const hidden = document.body.classList.contains('hide-panels');
     const l = hidden || !qr ? 0 : qr.getBoundingClientRect().right + 12;
-    Classroom.setInsets({ l, t: tb.getBoundingClientRect().bottom + 10, r: 16, b: innerHeight - tk.getBoundingClientRect().top + 10 });
+    const top = document.body.classList.contains('no-topbar') ? 16 : tb.getBoundingClientRect().bottom + 10;
+    Classroom.setInsets({ l, t: top, r: 16, b: innerHeight - tk.getBoundingClientRect().top + 10 });
   }
 
   // ---------------------------------------------------------------- TOASTS (QR column, max 2, batched)
@@ -537,7 +538,7 @@
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === 'a') toggle(); else if (k === 'd') toggleDemo(); else if (k === 'f') full();
+      if (k === 'a') toggle(); else if (k === 'd') toggleDemo(); else if (k === 'f') full(); else if (k === 't') topbarOff(!document.body.classList.contains('no-topbar'));
       else if (k === 'w') fire(); else if (k === 'h') { document.body.classList.toggle('hide-panels'); requestAnimationFrame(insets); }
       else if (k === 's') { if (!finale.on) Director.toggle(); } else if (k === 'l') Director.lock();
       else if (k === 'm') { if (window.SFX) window.SFX.toggle(); }
@@ -548,7 +549,28 @@
     let hideT; addEventListener('mousemove', () => { document.body.classList.add('show-cursor'); clearTimeout(hideT); hideT = setTimeout(() => box.hidden && document.body.classList.remove('show-cursor'), 2000); });
   }
   function hideLastWish() { const w = wishes.pop(); if (!w) return; saveWishes(); Director.clearWishes((x) => x.id === w.id); }
-  function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  // ---------------------------------------------------------------- FULL SCREEN
+  // F or the ⛶ button: the browser goes full screen AND the top bar hides, so the Lab gets the whole display.
+  // T hides/shows only the top bar. ?kiosk opens with the top bar hidden and goes full screen on the first click or key.
+  function topbarOff(on) { document.body.classList.toggle('no-topbar', on); requestAnimationFrame(() => { insets(); fitHero(); }); }
+  function full() {
+    if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+    topbarOff(true);
+    const el = document.documentElement, go = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (go) Promise.resolve(go.call(el)).catch(() => {});
+  }
+  addEventListener('fullscreenchange', () => {
+    const on = !!document.fullscreenElement;
+    document.body.classList.toggle('is-full', on);
+    if (!on && !kiosk) topbarOff(false);   // Esc brings the top bar back
+  });
+  const kiosk = params.has('kiosk');
+  if (kiosk) {
+    topbarOff(true);
+    const first = (e) => { if (e.type === 'keydown' && e.key.toLowerCase() === 'f') return; if (!document.fullscreenElement) full(); };
+    addEventListener('pointerdown', first, { once: true }); addEventListener('keydown', first, { once: true });
+  }
+  $('btnFull').onclick = (e) => { e.stopPropagation(); full(); };
 
   // ---------------------------------------------------------------- START
   Director.init($('town'));

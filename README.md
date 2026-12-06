@@ -32,6 +32,7 @@ Without step 2 below, the site runs in **LOCAL mode** (orange badge). Phones sti
 **Latecomers:** the first scan of the day between `screen.lateAfter` (09:30) and `lateUntil` (13:00) gets a friendly «أهلاً بالمتأخر 😄» / «أهلاً بالمتأخرة 😄» from the OG, and the latecomer answers («الدائري الرابع زحمة 😅»).
 **Instructors visit their own trainees:** Dr. Ammar walks over with capstone advice (baseline first, no data leakage, explain the metric…), Ghareeb with techniques (linpeas, GTFOBins, Burp Repeater, screenshots for the report…). Lines: `js/messages.js → advice`.
 The pace is calm, like a library: slow walking, one karak trip now and then, the OG checks on one desk at a time.
+**For the Lab display:** open `index.html?kiosk`. It opens with the top bar hidden, and the first click (or key) puts the browser in full screen.
 Settings in `js/config.js → screen`: `mode: 'lab'` (or `'rotate'` for street ↔ Lab), `introSeconds`, and `dailyReloadAt` (the screen refreshes itself once a day; seats, people and wishes are kept). Press **S** to peek at the street; it returns to the Lab by itself.
 
 
@@ -133,7 +134,8 @@ The room is drawn as text in `js/config.js → classroom.map`, one string per ro
 | **P** | In the finale: retake the photo (new countdown). |
 | **K** | Karak break: everyone in the classroom walks to the coffee corner. |
 | **X** | Hide the last wish from the Wall of Wishes (moderation). |
-| **F** | Full screen |
+| **F** | Full screen: the browser goes full screen and the top bar hides, so the Lab fills the whole display. Press again (or Esc) to come back. A ⛶ button also shows in the top-right corner when the mouse moves. |
+| **T** | Hide / show the top bar only |
 | **D** | Demo mode: the roster arrives one by one (every 7–13 s), sits down, and the Lab moments start. Press again to clear. Also `index.html?demo` (add `&n=40` for more people, `&fast` to seat them at once). |
 | **W** | Fireworks |
 | **M** | Sound on / off |
