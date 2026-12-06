@@ -80,25 +80,26 @@ body.wow-cover .qr-panel { z-index: 46; }
   background: radial-gradient(60% 55% at 50% 48%, rgba(10,28,70,.92), rgba(0,10,32,.96) 70%); }
 .wr.in { opacity: 1; } .wr.out { opacity: 0; transition-duration: .7s; }
 .wr.out .wr-stage { transform: scale(1.04); transition: transform .7s var(--ease); }
-.wr-orb { position: absolute; width: 46rem; height: 46rem; border-radius: 50%; filter: blur(60px); opacity: .5; }
+.wr-orb { position: absolute; width: 56rem; height: 56rem; border-radius: 50%; opacity: .5; will-change: transform; } /* soft by gradient, no blur filter (cheap on the classroom PC) */
 .wr-orb.a { left: 18%; top: 22%; background: radial-gradient(closest-side, rgba(196,102,239,.55), transparent); animation: drift 7s ease-in-out infinite alternate; }
 .wr-orb.b { right: 16%; bottom: 14%; background: radial-gradient(closest-side, rgba(45,75,253,.6), transparent); animation: drift 8s ease-in-out infinite alternate-reverse; }
 @keyframes drift { to { transform: translate(4rem, -2rem); } }
 .wr-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3rem; }
-.wr-mark { height: 12rem; color: #fff; filter: drop-shadow(0 0 2rem rgba(143,184,255,.55)); }
+.wr-mark { position: relative; height: 12rem; color: #fff; }
+/* glow as a static gradient behind the mark: a filter would be redrawn on every frame of the dot animation */
+.wr-mark::before { content: ''; position: absolute; inset: -45% -25%; background: radial-gradient(closest-side, rgba(143,184,255,.32), transparent); pointer-events: none; }
+.wr .emblem { filter: none; }
 .wr-mark .dot { transform-box: fill-box; transform-origin: center; opacity: 0; }
 .wr.in .wr-mark .dot { animation: dotIn .9s var(--ease-out) both; animation-delay: calc(200ms + var(--i) * 9ms + var(--d, 0ms)); }
 @keyframes dotIn { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 .wr-mark .chev { opacity: 0; transform-box: fill-box; }
 .wr.in .wr-mark .chev { animation: chevIn .7s 1.15s var(--ease-spring) both; }
 @keyframes chevIn { 0% { opacity: 0; transform: translateX(45%); } 100% { opacity: 1; transform: none; } }
-.wr.in .wr-mark svg { animation: markGlow 1.6s 1.5s var(--ease) both; }
-@keyframes markGlow { 30% { filter: drop-shadow(0 0 1.4rem rgba(255,255,255,.9)); } }
 .wr-word { position: relative; height: 4.6rem; overflow: hidden; }
 .wr-word-in { height: 100%; color: #fff; clip-path: inset(0 100% 0 0); }
 .wr.in .wr-word-in { animation: wipe 1s 1.45s var(--ease-out) both; }
 @keyframes wipe { to { clip-path: inset(0 0 0 0); } }
-.wr-glint { position: absolute; inset: -20% 0; background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.75) 50%, transparent 60%); mix-blend-mode: overlay; transform: translateX(-120%); }
+.wr-glint { position: absolute; inset: -20% 0; background: linear-gradient(100deg, transparent 42%, rgba(255,255,255,.4) 50%, transparent 58%); transform: translateX(-120%); }
 .wr.in .wr-glint { animation: glint 1.4s 2.2s var(--ease) both; }
 @keyframes glint { to { transform: translateX(120%); } }
 .wr-sub { display: flex; align-items: center; gap: 1.6rem; opacity: 0; transform: translateY(1rem); }

@@ -85,6 +85,7 @@ Add `?lite` to the screen address to turn off the periodic reveal, the constella
 | `finaleAt` | Optional ISO time to start the finale on its own (no phone or keyboard needed). |
 | `currentWeek` / `totalWeeks` | The week progress bar. |
 | `demoDay` | Countdown in the top bar. Set it to `''` to hide it. |
+| `classYear` | The class year (2026). Used in the top bar after Graduation, the story card and the photo file name. Change `classOf` with it. |
 | `graduationAt` | Optional. The countdown switches to Graduation after Demo Day. Default `2026-12-10T18:00:00+03:00`. |
 | `roomId` | Change it, or open `index.html?room=new-name`, to start a fresh room. |
 | `publicUrl` | Set this if the screen is opened from a different address than the one students should use. |

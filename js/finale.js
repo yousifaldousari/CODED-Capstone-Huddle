@@ -11,6 +11,9 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   let display, dctx, buf, b, scale = 5, ox = 0, oy = 0, rem = 16;
   let T = 0, people = [], shot = null, onPhoto = null, groups = [];
+  const YEAR = CFG.classYear || new Date(CFG.demoDay || Date.now()).getFullYear();
+  const arDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  let lastWall = 0; // the finale runs on the wall clock, so a slow PC never slows the 3-2-1
   const parts = [], rockets = [];
   let nextRocket = 1;
 
@@ -47,7 +50,7 @@
   let rowYs = [], spacing = 20;
 
   function start(list, cb) {
-    const r = layout(list || []); people = r.list; rowYs = r.rowY; T = 0; shot = null; onPhoto = cb || null; parts.length = 0; rockets.length = 0;
+    const r = layout(list || []); people = r.list; rowYs = r.rowY; T = 0; lastWall = 0; hudAt = -1; cdKey = ''; shot = null; onPhoto = cb || null; parts.length = 0; rockets.length = 0;
     people.forEach((p) => { p.look = PX.normalizeLook(p.look); p.delay = Math.random() * .8; p.anim = 0; });
     cdAt = CD_AT; flashAt = -1;
     const now = performance.now(), retake = now - lastStart < 90e3; lastStart = now;
@@ -64,6 +67,8 @@
   }
 
   function update(dt) {
+    const now = performance.now(), real = lastWall ? Math.min(.25, (now - lastWall) / 1000) : dt; lastWall = now;
+    dt = Math.max(dt, real); // the director caps a frame at 0.05 s; below 20 fps use the real time instead
     T += dt;
     for (const p of people) {
       if (T < p.delay) continue;
@@ -131,7 +136,7 @@
   function banner(W) {
     const x = dctx, fs = rem * 3.1;
     const wm = brandOk('wordmark'), wmH = fs * 1.12, wmW = wm ? markW('wordmark', wmH) : 0;
-    let en = CFG.classOf ? CFG.classOf.en : 'Class of 2026'; const ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ٢٠٢٦';
+    let en = CFG.classOf ? CFG.classOf.en : 'Class of ' + YEAR; const ar = CFG.classOf ? CFG.classOf.ar : 'دفعة ' + arDigits(YEAR);
     if (wm) en = en.replace(/^\s*CODED\s+/i, ''); // the wordmark already says CODED
     x.font = FONT_EN(800, fs); const wEn = x.measureText(en).width;
     x.font = FONT_AR(700, fs); x.direction = 'rtl'; const wAr = x.measureText(ar).width * 1.04; x.direction = 'ltr';
@@ -179,24 +184,42 @@
     x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(name, cx, gy + fs * .05);
   }
 
+  let cdC = null, cdKey = '';
   function countdownCard(W, Hh, tcd) {
-    const x = dctx, n = 3 - Math.floor(tcd), frac = tcd - Math.floor(tcd);
-    const cw = rem * 27, ch = rem * 19, X = W / 2 - cw / 2, Y = Hh * .36 - rem * 9.5, cx = W / 2, cy = Y + ch * .43, R = rem * 5.6;
+    const main = dctx, n = 3 - Math.floor(tcd), frac = tcd - Math.floor(tcd);
+    const cw = rem * 27, ch = rem * 19, X = W / 2 - cw / 2, Y = Hh * .36 - rem * 9.5, cx = W / 2, cy = Y + ch * .43, R = rem * 5.6, m = rem * 4;
+    // the card itself does not change during the 3 s: draw it once (glass, faint mark, track ring, bilingual line)
+    const key = [W, Hh, rem.toFixed(2), brandOk('mark')].join('|');
+    if (key !== cdKey) {
+      if (!cdC) cdC = document.createElement('canvas');
+      cdC.width = Math.ceil(cw + m * 2); cdC.height = Math.ceil(ch + m * 2);
+      dctx = cdC.getContext('2d');
+      try { dctx.setTransform(1, 0, 0, 1, -(X - m), -(Y - m)); cardStatic(X, Y, cw, ch, cx, cy, R); } finally { dctx = main; }
+      cdKey = key;
+    }
+    const x = main;
+    x.drawImage(cdC, X - m, Y - m);
+    // ring: one full turn per second (a wide faint stroke as the glow, no shadow blur)
+    x.save(); x.lineCap = 'round';
+    const rg = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); rg.addColorStop(0, '#C466EF'); rg.addColorStop(1, '#2D4BFD');
+    const a1 = -1.5708, a2 = -1.5708 + 6.2832 * Math.max(.02, frac);
+    x.globalAlpha = .28; x.lineWidth = rem * 1.1; x.strokeStyle = rg; x.beginPath(); x.arc(cx, cy, R, a1, a2); x.stroke();
+    x.globalAlpha = 1; x.lineWidth = rem * .42; x.beginPath(); x.arc(cx, cy, R, a1, a2); x.stroke();
+    x.restore();
+    // the number pops in each second (glow = a soft outline, no shadow blur)
+    const k = easeOut(frac / .3), s = 1 + .4 * (1 - k);
+    x.save(); x.translate(cx, cy); x.scale(s, s); x.globalAlpha = .35 + .65 * k;
+    x.font = FONT_EN(800, rem * 7.6); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.strokeStyle = 'rgba(98,255,229,.22)'; x.lineWidth = rem * .9; x.strokeText(String(n), 0, rem * .35);
+    x.fillStyle = '#fff'; x.fillText(String(n), 0, rem * .35);
+    x.restore();
+  }
+  function cardStatic(X, Y, cw, ch, cx, cy, R) {
+    const x = dctx;
     glass(X, Y, cw, ch, rem * 2.2, { base: .8, accent: true, tint: 'rgba(98,255,229,.12)' });
     // the CODED dot mark, faint, behind the number
     if (brandOk('mark')) { x.save(); x.globalAlpha = .07; BR().draw(x, 'mark', '#fff', cx, cy, ch * .5); x.restore(); }
-    // ring: one full turn per second
-    x.save(); x.lineWidth = rem * .42; x.lineCap = 'round';
-    x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.stroke();
-    const rg = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); rg.addColorStop(0, '#C466EF'); rg.addColorStop(1, '#2D4BFD');
-    x.strokeStyle = rg; x.shadowColor = 'rgba(98,255,229,.6)'; x.shadowBlur = rem; x.beginPath(); x.arc(cx, cy, R, -1.5708, -1.5708 + 6.2832 * Math.max(.02, frac)); x.stroke();
-    x.restore();
-    // the number pops in each second
-    const k = easeOut(frac / .3), s = 1 + .4 * (1 - k);
-    x.save(); x.translate(cx, cy); x.scale(s, s); x.globalAlpha = .35 + .65 * k;
-    x.shadowColor = 'rgba(98,255,229,.7)'; x.shadowBlur = rem * 1.6;
-    x.font = FONT_EN(800, rem * 7.6); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(n), 0, rem * .35);
-    x.restore();
+    x.save(); x.lineWidth = rem * .42; x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.stroke(); x.restore();
     // bilingual line, each part in its own direction
     const sf = rem * 2.2, ly = Y + ch * .86, en = 'Smile!', ar = 'ابتسموا 📸', sep = '  ·  ';
     x.font = FONT_EN(800, sf); const we = x.measureText(en).width, ws = x.measureText(sep).width;
@@ -207,8 +230,18 @@
     x.font = FONT_AR(700, sf); x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#62FFE5'; x.fillText(ar, lx + wa, ly + sf * .06); x.direction = 'ltr';
   }
 
-  function hud(tcd) {
-    const H = global.HuddleHUD, W = display.width, Hh = display.height;
+  // banner, name tags and track pills: drawn into a cached layer (they barely change), not every frame
+  let hudC = null, hudAt = -1, hudKey = '';
+  function refreshHud(W, Hh) {
+    if (!hudC) hudC = document.createElement('canvas');
+    if (hudC.width !== W || hudC.height !== Hh) { hudC.width = W; hudC.height = Hh; }
+    updateFrost();
+    const main = dctx; dctx = hudC.getContext('2d');
+    try { dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(0, 0, W, Hh); dctx.imageSmoothingEnabled = false; hud(W, Hh); } finally { dctx = main; }
+    hudAt = T;
+  }
+  function hud(W, Hh) {
+    const H = global.HuddleHUD;
     dctx.textAlign = 'center'; dctx.textBaseline = 'middle';
     banner(W);
     const nfs = Math.max(11, rem * .95), sp = spacing * scale;
@@ -222,7 +255,6 @@
     }
     for (const gr of groups) trackPill(gr);
     if (!people.length) { dctx.font = `700 ${rem * 2}px "CODED Type", "Plus Jakarta Sans", sans-serif`; dctx.fillStyle = '#fff'; dctx.textAlign = 'center'; dctx.fillText('Waiting for the cohort… بانتظار الدفعة', W / 2, Hh / 2); }
-    if (tcd >= 0 && tcd < 3) countdownCard(W, Hh, tcd);
   }
 
   const CD_AT = 4.5; // countdown starts (seconds after the finale begins)
@@ -234,15 +266,20 @@
     if (!display) return;
     resize();
     scene();
-    updateFrost();
+    const W = display.width, Hh = display.height, tcd = T - cdAt;
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.imageSmoothingEnabled = false;
-    dctx.fillStyle = '#00112F'; dctx.fillRect(0, 0, display.width, display.height);
+    dctx.fillStyle = '#00112F'; dctx.fillRect(0, 0, W, Hh);
     dctx.drawImage(buf, ox, oy, BW * scale, BH * scale);
-    const tcd = T - cdAt;
-    hud(tcd);
     // wait (at most 1.5 s) for the brand marks, so the photo always carries them
     const marksReady = !BR() || (brandOk('wordmark') && brandOk('ds', '#D9A3F5') && brandOk('cyber', '#8FA0FF'));
-    if (tcd >= 3 && !shot && (marksReady || tcd >= 4.5)) {
+    const shoot = tcd >= 3 && !shot && (marksReady || tcd >= 4.5);
+    // redraw the cached layer only when something on it changes: a person arrives (name tag), the size, the marks, or the photo
+    const here = people.reduce((a, p) => a + (Math.abs(p.x - p.tx) <= 1 ? 1 : 0), 0);
+    const key = [W, Hh, marksReady, here].join('|');
+    if (!hudC || key !== hudKey || T - hudAt > 2 || T < hudAt || shoot) { refreshHud(W, Hh); hudKey = key; }
+    dctx.drawImage(hudC, 0, 0);
+    if (tcd >= 0 && tcd < 3) countdownCard(W, Hh, tcd);
+    if (shoot) {
       shot = 'taking'; flashAt = T; salvo();
       try {
         display.toBlob((blob) => { shot = 'done'; if (blob && onPhoto) onPhoto(blob); }, 'image/png');
