@@ -359,3 +359,8 @@ pre.req:empty { display: none; }
   .logo .prod { font-size: 12px; } .room { display: none; }
   .emb-tile { width: 66px; height: 66px; } .emb-tile > span { height: 34px; }
 }
+
+.not-live { margin: 1rem 0; padding: 1rem; border-radius: 1rem; background: rgba(247,41,97,.14); border: 1px solid #F72961; color: #fff; text-align: center; }
+.not-live b { display: block; font-size: 1.1rem; color: #ff7a9c; }
+.not-live .ar { display: block; direction: rtl; margin-top: .2rem; }
+.not-live p { margin: .6rem 0 0; font-size: .92rem; opacity: .9; }

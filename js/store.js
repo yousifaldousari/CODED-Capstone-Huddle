@@ -181,6 +181,13 @@
       return r ? r.tag : n.split(/\s+/)[0] || '';
     },
     // The Lab day starts at 04:00 Kuwait time (screen.dailyReloadAt). Who opened their pass since then is "in the Lab".
+    // True when the site is online (not on this computer) but has no Firebase: every device would save
+    // only to itself, so phones can never appear on the Lab screen. Both pages say so loudly.
+    offline() {
+      const h = location.hostname, dev = !h || h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local') || location.protocol === 'file:';
+      const qs = new URLSearchParams(global.HUDDLE_QS || location.search);
+      return !hasFirebase && !dev && !qs.has('demo') && !qs.has('local');
+    },
     dayStart(now) {
       const at = String((CFG.screen && CFG.screen.dailyReloadAt) || '04:00').split(':'), h = +at[0] || 0, m = +at[1] || 0;
       const kw = 3 * 3600e3, t = (now || Date.now()) + kw, d = new Date(t);

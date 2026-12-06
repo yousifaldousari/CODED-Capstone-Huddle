@@ -282,3 +282,12 @@ body.no-topbar .hero, body.no-topbar:not([data-state="empty"]) .hero { top: 1rem
 body.is-full .btn-full .t-off { display: inline; }
 body.show-cursor .btn-full { opacity: 1; pointer-events: auto; transform: none; }
 body:not(.no-topbar) .btn-full { top: 5.6rem; }
+
+/* Not connected (online without Firebase): say it loudly instead of failing silently */
+.not-live-note { display: none; margin: .7rem 0 0; padding: .7rem .8rem; border-radius: .8rem; background: rgba(247,41,97,.16); border: 1px solid #F72961;
+  font: 600 .9rem/1.35 var(--sans); color: #fff; text-align: left; }
+.not-live-note b { color: #ff7a9c; display: block; font-size: 1rem; }
+.not-live-note code { font-size: .85em; }
+.not-live-note .ar { display: block; margin-top: .3rem; direction: rtl; text-align: right; }
+body.not-live .not-live-note { display: block; }
+body.not-live .qr-wrap { opacity: .25; filter: grayscale(1); }

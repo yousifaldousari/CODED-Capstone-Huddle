@@ -510,6 +510,7 @@
   }
   function badge() {
     const b = $('modeBadge');
+    document.body.classList.toggle('not-live', !demo.on && U.offline());
     b.className = 'mode' + (demo.on ? ' demo' : Store.mode === 'local' ? ' local' : '');
     b.textContent = demo.on ? 'DEMO' : Store.mode === 'local' ? 'LOCAL' : 'LIVE';
     b.title = Store.mode === 'local' ? 'Local mode: add Firebase in js/config.js to receive phones live' : 'Connected live';

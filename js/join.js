@@ -62,6 +62,12 @@
         $('loginErr').hidden = true;
         try { await Store.signIn(); } catch (e) { loginErr(e); }
       };
+    } else if (U.offline()) {
+      // not connected: going through the steps would save only on this device and never reach the screen
+      $('loginGoogle').hidden = true; $('loginLocal').hidden = true;
+      const n = document.createElement('div'); n.className = 'not-live';
+      n.innerHTML = '<b>The Lab screen isn\'t connected yet</b><span class="ar" lang="ar">شاشة الـ Lab مو متصلة للحين</span><p>Please tell the CODED team. Nothing you enter here would reach the screen.</p><p class="ar" lang="ar">كلّموا فريق كودد، أي شي تدخلونه الحين ما يوصل للشاشة.</p>';
+      $('loginLocal').after(n);
     } else {
       $('loginGoogle').hidden = true; $('loginLocal').hidden = false;
       $('loginLocal').onsubmit = async (e) => {
