@@ -27,7 +27,7 @@
     document.querySelectorAll('.screen-s').forEach((s) => { s.hidden = s.id !== id; });
     scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'sWho') renderWho();
-    if (id === 'sBuild') renderBuild();
+    if (id === 'sBuild') { $('btnChangeName').hidden = !ROSTER.length; renderBuild(); }
     if (id === 'sSeat') renderSeats();
     if (id === 'sHome') renderHome();
   }
@@ -81,7 +81,8 @@
     const doms = (CFG.allowedDomains || []).map((d) => '@' + d).join(' / ');
     const code = (e && (e.code || e.message)) || String(e);
     if (e === 'domain' || (e && e.message === 'domain')) el.innerHTML = `Please use your CODED email (<bdi>${esc(doms)}</bdi>).<br><span class="ar" lang="ar">لو سمحتوا استخدموا إيميل كودد</span>`;
-    else if (/popup/.test(code)) el.innerHTML = 'Allow pop-ups, then try again.<br><span class="ar" lang="ar">فعّلوا النوافذ المنبثقة وحاولوا مرة ثانية</span>';
+    else if (/popup-blocked/.test(code)) el.innerHTML = 'Tap <b>Sign in with Google</b> once more.<br><span class="ar" lang="ar">اضغطوا «Sign in with Google» مرة ثانية</span>';
+    else if (/web-storage|operation-not-supported|disallowed/.test(code)) el.innerHTML = 'Open this page in Safari or Chrome, then sign in.<br><span class="ar" lang="ar">افتحوا الصفحة في Safari أو Chrome وسجّلوا الدخول</span>';
     else el.innerHTML = `Sign-in didn't finish. Please try again. <small>(${esc(code)})</small><br><span class="ar" lang="ar">ما اكتمل الدخول، حاولوا مرة ثانية</span>`;
   }
   function parade() {
@@ -141,7 +142,9 @@
   function renderWho() {
     const box = $('whoList'); box.innerHTML = '';
     const guess = rosterMatch(user && user.name);
-    const takenNames = new Set(Object.values(room.participants || {}).map((p) => p && p.name));
+    const mine = user && user.uid; // your own current name is not 'taken'
+    const takenNames = new Set(Object.entries(room.participants || {}).filter(([uid]) => uid !== mine).map(([, p]) => p && p.name));
+    $('btnWhoBack').hidden = !(me.profile && me.profile.name && me.prevIdx != null);
     [['ds', 'Data Science', 'AI & Data'], ['cyber', 'Cybersecurity', 'CyS']].forEach(([t, en, ar]) => {
       const g = document.createElement('div'); g.className = 'who-group ' + t;
       const list = ROSTER.map((r, i) => [r, i]).filter(([r]) => r.track === t);
@@ -162,15 +165,21 @@
   }
   function pickRoster(i) {
     const r = ROSTER[i]; if (!r) return;
-    me.rosterIdx = i; me.notListed = false; sfx('seat');
+    const changed = me.prevIdx != null && me.prevIdx !== i;   // picked someone else after "Change name"
+    me.rosterIdx = i; me.prevIdx = null; me.notListed = false; sfx('seat');
     const p = me.profile || (me.profile = { look: {} });
     p.name = r.ar || r.name; p.track = r.track;
-    if (!p.look || !p.look.style || (r.outfit && p.look.style !== r.outfit)) p.look = rosterLook(r);
+    // a new person gets a fresh avatar (abaya/dishdasha, and the EQUATE coverall only for its owner)
+    if (changed || !p.look || !p.look.style || (r.outfit && p.look.style !== r.outfit) || (!r.outfit && p.look.style === 'equate')) p.look = rosterLook(r);
     save(); if (navigator.vibrate) navigator.vibrate(15);
     toast(`أهلاً \u2068${U.firstName(p.name)}\u2069 👋`, 1800); // isolate the name so punctuation never jumps sides
     show('sBuild');
   }
-  $('btnNotListed').onclick = () => { me.notListed = true; save(); show('sBuild'); };
+  $('btnNotListed').onclick = () => { me.notListed = true; me.prevIdx = null; save(); show('sBuild'); };
+  // Picked the wrong name? Go back to the list; "Back" keeps the name you had
+  function changeName() { me.prevIdx = me.rosterIdx != null ? me.rosterIdx : -1; me.rosterIdx = null; me.notListed = false; save(); sfx('pop'); show('sWho'); }
+  $('btnChangeName').onclick = changeName;
+  $('btnWhoBack').onclick = () => { if (me.prevIdx >= 0) me.rosterIdx = me.prevIdx; else me.notListed = true; me.prevIdx = null; save(); show('sBuild'); };
 
   // ------------------------------------------------------------ BUILD
   const LABELS = {

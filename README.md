@@ -152,6 +152,8 @@ A **join** switches to the street so the walk-in is seen (unless the scene is lo
 
 ## 5 · Test without Firebase
 
+Add `?local` to any address (for example `join.html?local`) to use this-browser-only mode even when Firebase is set up.
+
 Open `index.html` in one tab and `join.html` in another tab **of the same browser**. In local mode the two tabs talk to each other, so you can see your avatar walk in.
 
 ## Brand assets

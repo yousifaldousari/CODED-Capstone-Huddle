@@ -10,7 +10,8 @@
   const params = new URLSearchParams(window.HUDDLE_QS || location.search);
   const ROOM = (params.get('room') || CFG.roomId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'capstone';
   const FB_VER = '10.12.2';
-  const hasFirebase = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.databaseURL);
+  // ?local forces this-browser-only mode (for testing on one computer, and for the demo preview)
+  const hasFirebase = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.databaseURL) && !params.has('local');
 
   const listeners = { auth: [], room: [], event: [] };
   const emit = (k, v) => (listeners[k] || []).forEach((f) => { try { f(v); } catch (e) { console.error(e); } });
@@ -111,9 +112,11 @@
         // so staff (joincoded.com) and trainees (coded.edu.kw) both see their accounts
         const doms = CFG.allowedDomains || [], d = doms.length === 1 ? doms[0] : '';
         p.setCustomParameters(Object.assign({ prompt: 'select_account' }, d ? { hd: d } : {}));
+        // Popup only. A redirect would return to github.io from firebaseapp.com, and phones block the storage
+        // that needs, so people were sent back to the start. If the popup is blocked we ask them to tap again.
         try { await auth.signInWithPopup(p); }
         catch (e) {
-          if (/popup|cancelled-popup|operation-not-supported/.test(e.code || '')) return auth.signInWithRedirect(p);
+          if (/cancelled-popup-request|popup-closed-by-user/.test(e.code || '')) return; // closed it: just stay here
           throw e;
         }
       },

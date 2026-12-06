@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Press+Start+2P&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="preload" href="assets/fonts/CODED_TYPE-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/CODED_TYPE-Medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/theme.css?v=20261206-live">
-<link rel="stylesheet" href="css/join.css?v=20261206-live">
+<link rel="stylesheet" href="css/theme.css?v=20261206-b">
+<link rel="stylesheet" href="css/join.css?v=20261206-b">
 </head>
 <body class="join">
   <div class="bg-grid" aria-hidden="true"></div>
@@ -61,11 +61,13 @@
       <p class="who-sub">Tap your name · <span class="ar" lang="ar">اضغطوا على اسمكم</span></p>
       <div id="whoList" class="who-list"></div>
       <button class="btn ghost" id="btnNotListed">I'm not on the list → <span class="ar" lang="ar">اسمي مو موجود</span></button>
+      <button class="btn ghost" id="btnWhoBack" dir="ltr" hidden>← Back · <span class="ar" lang="ar">رجوع</span></button>
     </section>
 
     <section class="screen-s" id="sBuild" hidden>
       <div class="steps-bar"><i class="on"></i><i></i><i></i></div>
       <h3 class="h">01 · Build your avatar <span class="ar" lang="ar">تصميم الشخصية</span></h3>
+      <button class="btn ghost small change-name" id="btnChangeName" dir="ltr">← Not you? Change name · <span class="ar" lang="ar">مو أنا؟ غيّر الاسم</span></button>
 
       <div class="preview glass">
         <canvas id="pv" class="pixel" width="96" height="112"></canvas>
@@ -202,13 +204,13 @@
 
   <div class="jtoast" id="jtoast" dir="auto" hidden></div>
 
-  <script src="js/config.js?v=20261206-live"></script>
-  <script src="js/brand.js?v=20261206-live"></script>
-  <script src="js/layout.js?v=20261206-live"></script>
-  <script src="js/pixel.js?v=20261206-live"></script>
-  <script src="js/store.js?v=20261206-live"></script>
-  <script src="js/messages.js?v=20261206-live"></script>
-  <script src="js/sfx.js?v=20261206-live"></script>
-  <script src="js/join.js?v=20261206-live"></script>
+  <script src="js/config.js?v=20261206-b"></script>
+  <script src="js/brand.js?v=20261206-b"></script>
+  <script src="js/layout.js?v=20261206-b"></script>
+  <script src="js/pixel.js?v=20261206-b"></script>
+  <script src="js/store.js?v=20261206-b"></script>
+  <script src="js/messages.js?v=20261206-b"></script>
+  <script src="js/sfx.js?v=20261206-b"></script>
+  <script src="js/join.js?v=20261206-b"></script>
 </body>
 </html>
